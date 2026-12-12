@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { Avatar } from "@/components/avatar";
@@ -10,7 +11,16 @@ import { LoginForm } from "./login-form";
 
 // Server Component: runs on the server for each request (it reads cookies),
 // so the session check and the translations never reach the browser as code.
-export default async function LoginPage() {
+// The request-time part sits inside <Suspense>, as Cache Components requires.
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div aria-busy="true" className="min-h-dvh bg-canvas" />}>
+      <Login />
+    </Suspense>
+  );
+}
+
+async function Login() {
   if (await getSessionUser()) redirect("/");
   const { locale, t } = await getT();
   const demo = isDemoMode();
