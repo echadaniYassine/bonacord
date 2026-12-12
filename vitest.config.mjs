@@ -8,5 +8,8 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.js"],
     environment: "node",
+    // integration tests share one database: run files one after another
+    fileParallelism: false,
+    testTimeout: 20000,
   },
 });
