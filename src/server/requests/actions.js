@@ -37,5 +37,7 @@ export async function decideAction(_previous, formData) {
   const result = await commitIfOk(tx, (db) => decideRequest(db, user, parsed.data));
   if (!result.ok) return { ok: false, error: result.error };
 
-  redirect(`/requests/${result.number}?done=${parsed.data.action}`);
+  const { action, from } = parsed.data;
+  if (from === "inbox") redirect(`/approvals?done=${action}&number=${result.number}`);
+  redirect(`/requests/${result.number}?done=${action}`);
 }

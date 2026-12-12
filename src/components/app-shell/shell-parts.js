@@ -18,11 +18,11 @@ export function Logo() {
   );
 }
 
-export function NavList({ user, t }) {
+export function NavList({ user, awaiting, t }) {
   return (
     <nav aria-label={t("nav.label")}>
       <ul className="flex flex-col gap-xs">
-        {navItemsFor(user).map((item) => (
+        {navItemsFor(user, { awaiting }).map((item) => (
           <li key={item.key}>
             <SidebarLink
               href={item.href}

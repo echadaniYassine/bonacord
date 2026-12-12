@@ -190,7 +190,19 @@ const TD = "px-md py-sm align-middle first:pl-xl last:pr-xl";
 
 function ToApprove({ awaiting, t, money, now }) {
   return (
-    <Card title={t("dashboard.toApprove.title")} subtitle={t("dashboard.toApprove.subtitle")} flush>
+    <Card
+      title={t("dashboard.toApprove.title")}
+      subtitle={t("dashboard.toApprove.subtitle")}
+      action={
+        awaiting.total > 0 && (
+          <Link href="/approvals" className="flex items-center gap-sm rounded-md px-sm py-xs font-medium text-brand hover:bg-brand-soft">
+            {t("dashboard.toApprove.viewAll", { count: awaiting.total })}
+            <Icon name="chevron" />
+          </Link>
+        )
+      }
+      flush
+    >
       {awaiting.rows.length === 0 ? (
         <p className="border-t border-line px-xl py-lg text-muted">{t("dashboard.toApprove.empty")}</p>
       ) : (

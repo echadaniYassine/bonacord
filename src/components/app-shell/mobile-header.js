@@ -8,12 +8,12 @@ import { Logo, NavList, NotificationBell, UserBlock } from "./shell-parts";
 
 // Phones and tablets (below 1024px): a header with the menu button, and a tab bar at the bottom.
 export async function MobileHeader() {
-  const [{ user, unread }, { locale, t }] = await Promise.all([getShellData(), getT()]);
+  const [{ user, unread, awaiting }, { locale, t }] = await Promise.all([getShellData(), getT()]);
   return (
     <header className="flex h-15 items-center gap-sm border-b border-line bg-surface px-lg lg:hidden">
       <MobileMenu openLabel={t("nav.openMenu")} closeLabel={t("nav.closeMenu")} title={t("nav.menu")}>
         <div className="flex flex-1 flex-col gap-lg px-lg pb-lg">
-          <NavList user={user} t={t} />
+          <NavList user={user} awaiting={awaiting} t={t} />
           <div className="self-start">
             <LanguageToggle locale={locale} label={t("language.label")} />
           </div>
@@ -31,8 +31,8 @@ export async function MobileHeader() {
 }
 
 export async function BottomTabs() {
-  const [{ user }, { t }] = await Promise.all([getShellData(), getT()]);
-  const items = navItemsFor(user);
+  const [{ user, awaiting }, { t }] = await Promise.all([getShellData(), getT()]);
+  const items = navItemsFor(user, { awaiting });
   return (
     <nav
       aria-label={t("nav.label")}
@@ -46,6 +46,8 @@ export async function BottomTabs() {
           exact={item.exact}
           exclude={item.exclude}
           label={t(`nav.tabs.${item.key}`)}
+          count={item.count}
+          countLabel={item.count ? t("nav.waitingForYou", { count: item.count }) : undefined}
         />
       ))}
     </nav>

@@ -35,7 +35,7 @@ export function SidebarLink({ href, icon, label, exact, exclude, count, countLab
   );
 }
 
-export function TabLink({ href, icon, label, exact, exclude }) {
+export function TabLink({ href, icon, label, exact, exclude, count, countLabel }) {
   const active = isActive(usePathname(), href, exact, exclude);
   return (
     <Link
@@ -45,7 +45,15 @@ export function TabLink({ href, icon, label, exact, exclude }) {
         active ? "font-medium text-brand" : "text-muted"
       }`}
     >
-      <Icon name={icon} className="size-5" />
+      <span className="relative">
+        <Icon name={icon} className="size-5" />
+        {count > 0 && (
+          <span className="absolute -top-1.5 left-3 rounded-full bg-brand px-1.5 text-label font-medium text-brand-ink">
+            <span aria-hidden="true">{count}</span>
+            <span className="sr-only">{countLabel}</span>
+          </span>
+        )}
+      </span>
       {label}
     </Link>
   );

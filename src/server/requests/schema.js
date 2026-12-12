@@ -78,6 +78,9 @@ export const decisionInput = z.object({
   action: z.enum(["APPROVE", "RETURN", "REJECT", "CANCEL"]),
   expectedVersion: z.coerce.number().int().min(1),
   comment: z.string().trim().max(2000, "too_long"),
+  // Where to go back after the decision: the request page, or the Approvals list.
+  // A fixed list, never a URL from the browser (that would allow open redirects).
+  from: z.enum(["request", "inbox"]).catch("request"),
 });
 
 export function readDecisionForm(formData) {
@@ -87,5 +90,6 @@ export function readDecisionForm(formData) {
     action: text("action"),
     expectedVersion: text("expectedVersion"),
     comment: text("comment"),
+    from: text("from"),
   };
 }

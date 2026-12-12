@@ -25,7 +25,7 @@ const OPEN_STATUSES = ["DRAFT", "SUBMITTED", "MANAGER_APPROVED", "RETURNED"];
 // The step each request in approval is waiting on (the first PENDING step of
 // its current round), with the moment it started waiting: the previous
 // decision in this round, or the submission.
-const CURRENT_STEPS = `
+export const CURRENT_STEPS = `
   SELECT DISTINCT ON (s.request_id)
          s.request_id, s.kind, s.assignee_id,
          coalesce((SELECT max(p.decided_at) FROM approval_steps p
@@ -38,7 +38,7 @@ const CURRENT_STEPS = `
 
 // Same rule as canDecideStep() in workflow/machine.js: a named approver, or any
 // finance user for the finance queue, and never the requester themself.
-const MY_TURN = `
+export const MY_TURN = `
   r.requester_id <> $1
   AND ((cur.kind <> 'FINANCE' AND cur.assignee_id = $1) OR (cur.kind = 'FINANCE' AND $2 = 'FINANCE'))`;
 
