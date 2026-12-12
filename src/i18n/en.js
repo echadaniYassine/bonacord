@@ -12,6 +12,7 @@ const en = {
   roles: {
     EMPLOYEE: "Employee",
     MANAGER: "Manager",
+    DIRECTOR: "Director",
     FINANCE: "Finance",
     ADMIN: "Admin",
   },

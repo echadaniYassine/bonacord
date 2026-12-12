@@ -33,11 +33,31 @@ describe('database constraints (rules that hold even if the app has a bug)', () 
     await expect(tx((c) => makeRequest(c, { status: 'APPROVED_BY_MAGIC' }))).rejects.toThrow(/requests_status_check/);
   });
 
-  it('requires a comment to reject or return', async () => {
+  it('requires a comment to reject or return a step', async () => {
     await expect(tx(async (c) => {
       const { requestId, userId } = await makeRequest(c, { status: 'SUBMITTED' });
-      await c.query("INSERT INTO approvals (request_id, step, approver_id, decision, comment) VALUES ($1, 'MANAGER', $2, 'REJECTED', '  ')", [requestId, userId]);
-    })).rejects.toThrow(/approvals_comment_required/);
+      await c.query(
+        `INSERT INTO approval_steps (request_id, round, position, kind, assignee_id, status, decided_by, decided_at, comment)
+         VALUES ($1, 1, 1, 'LINE_MANAGER', $2, 'REJECTED', $2, now(), '  ')`, [requestId, userId]);
+    })).rejects.toThrow(/approval_steps_comment_required/);
+  });
+
+  it('a finance step has no named assignee, every other step has one', async () => {
+    await expect(tx(async (c) => {
+      const { requestId, userId } = await makeRequest(c, { status: 'SUBMITTED' });
+      await c.query("INSERT INTO approval_steps (request_id, round, position, kind, assignee_id) VALUES ($1, 1, 1, 'FINANCE', $2)", [requestId, userId]);
+    })).rejects.toThrow(/approval_steps_assignee/);
+    await expect(tx(async (c) => {
+      const { requestId } = await makeRequest(c, { status: 'SUBMITTED' });
+      await c.query("INSERT INTO approval_steps (request_id, round, position, kind) VALUES ($1, 1, 1, 'LINE_MANAGER')", [requestId]);
+    })).rejects.toThrow(/approval_steps_assignee/);
+  });
+
+  it('a decided step must say who decided and when', async () => {
+    await expect(tx(async (c) => {
+      const { requestId, userId } = await makeRequest(c, { status: 'SUBMITTED' });
+      await c.query("INSERT INTO approval_steps (request_id, round, position, kind, assignee_id, status) VALUES ($1, 1, 1, 'LINE_MANAGER', $2, 'APPROVED')", [requestId, userId]);
+    })).rejects.toThrow(/approval_steps_decision_fields/);
   });
 
   it('refuses a quantity of 0 and computes line totals in the database', async () => {
@@ -73,5 +93,27 @@ describe('database constraints (rules that hold even if the app has a bug)', () 
 describe('users', () => {
   it('requires a department for employees and managers', async () => {
     await expect(tx((c) => makeUser(c, { role: 'EMPLOYEE' }))).rejects.toThrow(/users_department_required/);
+  });
+
+  it('accepts a director without a department', async () => {
+    await expect(tx((c) => makeUser(c, { role: 'DIRECTOR' }))).resolves.toBeDefined();
+  });
+
+  it('refuses a reporting line that loops back (A -> B -> C -> A)', async () => {
+    await expect(tx(async (c) => {
+      const a = await makeUser(c, { role: 'DIRECTOR' });
+      const b = await makeUser(c, { role: 'DIRECTOR' });
+      const d = await makeUser(c, { role: 'DIRECTOR' });
+      await c.query('UPDATE users SET reports_to = $1 WHERE id = $2', [a, b]);
+      await c.query('UPDATE users SET reports_to = $1 WHERE id = $2', [b, d]);
+      await c.query('UPDATE users SET reports_to = $1 WHERE id = $2', [d, a]);
+    })).rejects.toThrow(/reporting line cycle/);
+  });
+
+  it('refuses reporting to yourself', async () => {
+    await expect(tx(async (c) => {
+      const a = await makeUser(c, { role: 'DIRECTOR' });
+      await c.query('UPDATE users SET reports_to = id WHERE id = $1', [a]);
+    })).rejects.toThrow(/reporting line cycle|users_not_own_boss/) // the trigger runs before the CHECK;
   });
 });

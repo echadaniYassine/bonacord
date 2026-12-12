@@ -1,20 +1,25 @@
 // Role-based access rules as pure functions: no database, no Next.js.
 // Every Server Action and route handler calls these with the user loaded
 // from the session (never with ids sent by the browser), so a rule holds
-// even if a button is shown by mistake. Workflow states (which transition
-// is legal from which status) live in the state machine, milestone 4.
+// even if a button is shown by mistake.
+// Who may approve, reject, return, cancel or order a request is decided by
+// the workflow (src/server/workflow/machine.js), from the request's own
+// approval steps: these rules cover what each role may see and manage.
 
-export const ROLES = Object.freeze(["EMPLOYEE", "MANAGER", "FINANCE", "ADMIN"]);
+export const ROLES = Object.freeze(["EMPLOYEE", "MANAGER", "DIRECTOR", "FINANCE", "ADMIN"]);
+const ORG_WIDE = ["DIRECTOR", "FINANCE", "ADMIN"];
 
 const isActive = (user) => Boolean(user?.active);
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 const ownsRequest = (user, request) => sameId(user.id, request.requesterId);
 const inDepartment = (user, departmentId) => sameId(user.departmentId, departmentId);
 
-// Seeing a request: the requester, their department's manager, finance and admin.
+// Seeing a request: the requester, their department's manager, and the
+// org-wide roles (director, finance, admin).
 export function canViewRequest(user, request) {
   if (!isActive(user)) return false;
   switch (user.role) {
+    case "DIRECTOR":
     case "FINANCE":
     case "ADMIN":
       return true;
@@ -37,37 +42,18 @@ export function canActAsRequester(user, request) {
   return isActive(user) && ownsRequest(user, request);
 }
 
-// Manager step: a manager of the request's department, never on their own request.
-export function canDecideAsManager(user, request) {
-  return (
-    isActive(user) &&
-    user.role === "MANAGER" &&
-    inDepartment(user, request.departmentId) &&
-    !ownsRequest(user, request)
-  );
-}
-
-// Finance step: finance only (a manager cannot approve as finance), never their own request.
-export function canDecideAsFinance(user, request) {
-  return isActive(user) && user.role === "FINANCE" && !ownsRequest(user, request);
-}
-
-export function canIssuePurchaseOrder(user) {
-  return isActive(user) && user.role === "FINANCE";
-}
-
-// Budgets: finance and admin see all; a manager sees only their department's.
+// Budgets: org-wide roles see all; a manager sees only their department's.
 export function canViewBudget(user, departmentId) {
   if (!isActive(user)) return false;
-  if (["FINANCE", "ADMIN"].includes(user.role)) return true;
+  if (ORG_WIDE.includes(user.role)) return true;
   return user.role === "MANAGER" && inDepartment(user, departmentId);
 }
 
 export function canViewReports(user) {
-  return isActive(user) && ["FINANCE", "ADMIN"].includes(user.role);
+  return isActive(user) && ORG_WIDE.includes(user.role);
 }
 
-// Users, departments, budgets and thresholds.
+// Users, departments, reporting lines, budgets and approval rules.
 export function canManageOrganization(user) {
   return isActive(user) && user.role === "ADMIN";
 }

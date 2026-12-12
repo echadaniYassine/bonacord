@@ -7,6 +7,7 @@ import pg from 'pg';
 import { loadEnv, requireUrl } from '../scripts/env.mjs';
 import { hashPassword } from '../../src/server/auth/password.js';
 import { DEMO_PASSWORD_DEFAULT } from '../../src/server/auth/demo.js';
+import { planChain } from '../../src/server/workflow/chain.js';
 
 loadEnv();
 // Every seeded account gets this password (shown on the login page in demo mode).
@@ -39,6 +40,7 @@ const DEPARTMENTS = [
 
 const USERS = [
   { key: 'admin', name: 'Nadia El Fassi', role: 'ADMIN', dept: null },
+  { key: 'director', name: 'Driss Naciri', role: 'DIRECTOR', dept: null },
   { key: 'finance', name: 'Youssef Alaoui', role: 'FINANCE', dept: 'FIN' },
   { key: 'hrManager', name: 'Salma Idrissi', role: 'MANAGER', dept: 'HR' },
   { key: 'karim', name: 'Karim Benali', role: 'EMPLOYEE', dept: 'HR' },
@@ -54,6 +56,14 @@ const USERS = [
   { key: 'zineb', name: 'Zineb Haddad', role: 'EMPLOYEE', dept: 'FIN' },
 ];
 const MANAGER_OF = { HR: 'hrManager', OPS: 'opsManager', IT: 'itManager', MKT: 'mktManager', FIN: 'finManager' };
+// Reporting lines: employees -> their department manager -> the director.
+// Finance (Youssef) reports to the finance manager. The admin is outside the chain.
+const REPORTS_TO = {
+  hrManager: 'director', opsManager: 'director', itManager: 'director', mktManager: 'director', finManager: 'director',
+  finance: 'finManager',
+  karim: 'hrManager', imane: 'hrManager', omar: 'hrManager', hassan: 'opsManager',
+  rachid: 'itManager', leila: 'mktManager', zineb: 'finManager',
+};
 const EMPLOYEES_OF = { HR: ['karim', 'imane', 'omar'], OPS: ['hassan'], IT: ['rachid'], MKT: ['leila'], FIN: ['zineb'] };
 
 const emailOf = (name) =>
@@ -86,6 +96,14 @@ const FEATURED = [
     rejectComment: 'Room A is being renovated next quarter; please request again after.' },
   { dept: 'FIN', by: 'zineb', title: 'Archive boxes', status: 'CANCELLED', daysAgo: 12,
     justification: 'Year-end archiving.', items: [['Archive box', 100, 18]] },
+  // a manager's own request: their line manager is the director
+  { dept: 'HR', by: 'hrManager', title: 'Payroll software module', status: 'SUBMITTED', daysAgo: 2,
+    justification: 'Leave-tracking module for the payroll software, quote attached by the vendor.',
+    items: [['Payroll software module, 1 year', 1, 12400]] },
+  // above the director threshold: the manager approved, the director decides next
+  { dept: 'OPS', by: 'hassan', title: 'Warehouse racking upgrade', status: 'SUBMITTED', daysAgo: 5, approvedBefore: 1,
+    justification: 'Current racking fails the 2026 load inspection; two quotes compared.',
+    items: [['Heavy-duty racking bay', 6, 9800], ['Installation', 1, 6500]] },
 ];
 
 const TITLES = {
@@ -128,11 +146,21 @@ async function main() {
       );
       user[u.key] = { ...u, id: r.rows[0].id };
     }
+    for (const [key, bossKey] of Object.entries(REPORTS_TO)) {
+      await db.query('UPDATE users SET reports_to = $1 WHERE id = $2', [user[bossKey].id, user[key].id]);
+      user[key].reportsTo = user[bossKey].id;
+    }
     for (const [key, managerKey] of Object.entries(MANAGER_OF)) {
       await db.query('UPDATE departments SET manager_id = $1 WHERE id = $2', [user[managerKey].id, dept[key].id]);
     }
     // from here on, changes are attributed to the admin in the audit log
     await db.query("SELECT set_config('app.actor_id', $1, true)", [String(user.admin.id)]);
+
+    // approval rules (created by the migration) and everyone, for planChain()
+    const rules = (await db.query(
+      'SELECT kind, min_total_minor::int AS "minTotalMinor", position, active FROM approval_rules',
+    )).rows;
+    const usersById = new Map(Object.values(user).map((u) => [String(u.id), { ...u, active: true }]));
 
     // build every request first, then insert in date order so numbers follow time
     const plans = [];
@@ -163,7 +191,7 @@ async function main() {
 
     const counts = {};
     for (const p of plans) {
-      await insertRequest(db, p, { dept, user, year, now });
+      await insertRequest(db, p, { dept, user, year, now, rules, usersById });
       counts[p.status] = (counts[p.status] ?? 0) + 1;
     }
 
@@ -193,10 +221,9 @@ async function main() {
   }
 }
 
-async function insertRequest(db, p, { dept, user, year, now }) {
+async function insertRequest(db, p, { dept, user, year, now, rules, usersById }) {
   const d = dept[p.dept];
   const requester = user[p.by];
-  const manager = user[MANAGER_OF[p.dept]];
   const finance = user.finance;
   const at = (ms) => new Date(Math.min(ms, now));
 
@@ -206,17 +233,17 @@ async function insertRequest(db, p, { dept, user, year, now }) {
     p.status = 'REJECTED';
     p.rejectComment = 'Over the yearly budget (demo data).';
   }
-  const submittedAt = p.status === 'DRAFT' ? null : at(p.created + 3600 * 1000);
-  const managerAt = at(p.created + p.managerDays * DAY);
-  const financeAt = at(p.created + (p.managerDays + p.financeDays) * DAY);
+  const submitted = p.status !== 'DRAFT';
+  const submittedAt = submitted ? at(p.created + 3600 * 1000) : null;
 
   const { rows: [num] } = await db.query('SELECT next_doc_number($1, $2) AS n', ['DA', year]);
   const { rows: [req] } = await db.query(
     `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, justification,
-                           needed_by, status, total_minor, submitted_at, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11) RETURNING id`,
+                           needed_by, status, total_minor, submitted_at, round, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12) RETURNING id`,
     [num.n, requester.id, d.id, year, p.title, p.justification,
-     new Date(p.created + 30 * DAY).toISOString().slice(0, 10), p.status, total, submittedAt, at(p.created)],
+     new Date(p.created + 30 * DAY).toISOString().slice(0, 10), p.status, total, submittedAt,
+     submitted ? 1 : 0, at(p.created)],
   );
   let pos = 1;
   for (const [description, quantity, unit] of p.items) {
@@ -225,38 +252,52 @@ async function insertRequest(db, p, { dept, user, year, now }) {
       [req.id, pos++, description, quantity, MAD(unit)],
     );
   }
+  if (!submitted) return;
 
-  const approve = (step, approver, decision, when, comment = '') =>
-    db.query(
-      'INSERT INTO approvals (request_id, step, approver_id, decision, comment, decided_at) VALUES ($1, $2, $3, $4, $5, $6)',
-      [req.id, step, approver.id, decision, comment, when],
+  // The same chain the app will plan at submission (src/server/workflow/chain.js).
+  const chain = planChain({ requester: usersById.get(String(requester.id)), totalMinor: total, rules, usersById });
+  if (!chain.ok) throw new Error(`No approval chain for ${p.title}: ${chain.error}`);
+
+  // How far each status got: steps before `decided` are approved, step `decided` holds the outcome.
+  const financeIndex = chain.steps.length - 1;
+  const outcome = {
+    SUBMITTED: { approved: p.approvedBefore ?? 0 },
+    MANAGER_APPROVED: { approved: financeIndex },
+    FINANCE_APPROVED: { approved: chain.steps.length },
+    ORDERED: { approved: chain.steps.length },
+    RETURNED: { approved: 0, last: 'RETURNED', comment: p.returnComment },
+    REJECTED: { approved: 0, last: 'REJECTED', comment: p.rejectComment },
+    CANCELLED: { approved: 0, skippedAll: true },
+  }[p.status];
+
+  let when = p.created + 3600 * 1000;
+  for (const [i, step] of chain.steps.entries()) {
+    when += (step.kind === 'FINANCE' ? p.financeDays : p.managerDays) * DAY;
+    const decider = step.kind === 'FINANCE' ? finance : user[[...Object.keys(user)].find((k) => user[k].id === step.assigneeId)];
+    let status = 'PENDING';
+    let comment = '';
+    if (outcome.skippedAll) status = 'SKIPPED';
+    else if (i < outcome.approved) status = 'APPROVED';
+    else if (i === outcome.approved && outcome.last) { status = outcome.last; comment = outcome.comment; }
+    else if (outcome.last) status = 'SKIPPED';
+    const decided = !['PENDING', 'SKIPPED'].includes(status);
+    await db.query(
+      `INSERT INTO approval_steps (request_id, round, position, kind, assignee_id, status, decided_by, decided_at, comment)
+       VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)`,
+      [req.id, step.position, step.kind, step.assigneeId, status,
+       decided ? decider.id : null, decided ? at(when) : null, comment],
     );
+  }
 
-  switch (p.status) {
-    case 'MANAGER_APPROVED':
-      await approve('MANAGER', manager, 'APPROVED', managerAt);
-      break;
-    case 'FINANCE_APPROVED':
-    case 'ORDERED':
-      await approve('MANAGER', manager, 'APPROVED', managerAt);
-      await approve('FINANCE', finance, 'APPROVED', financeAt);
-      d.committed += total;
-      if (p.status === 'ORDERED') {
-        const { rows: [po] } = await db.query('SELECT next_doc_number($1, $2) AS n', ['BC', year]);
-        await db.query(
-          'INSERT INTO purchase_orders (request_id, po_number, issued_by, issued_at) VALUES ($1, $2, $3, $4)',
-          [req.id, po.n, finance.id, financeAt],
-        );
-      }
-      break;
-    case 'RETURNED':
-      await approve('MANAGER', manager, 'RETURNED', managerAt, p.returnComment);
-      break;
-    case 'REJECTED':
-      await approve('MANAGER', manager, 'REJECTED', managerAt, p.rejectComment);
-      break;
-    default:
-      break; // DRAFT, SUBMITTED, CANCELLED: no decision yet
+  if (p.status === 'FINANCE_APPROVED' || p.status === 'ORDERED') {
+    d.committed += total;
+    if (p.status === 'ORDERED') {
+      const { rows: [po] } = await db.query('SELECT next_doc_number($1, $2) AS n', ['BC', year]);
+      await db.query(
+        'INSERT INTO purchase_orders (request_id, po_number, issued_by, issued_at) VALUES ($1, $2, $3, $4)',
+        [req.id, po.n, finance.id, at(when + DAY / 4)],
+      );
+    }
   }
 }
 

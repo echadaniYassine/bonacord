@@ -13,6 +13,7 @@ const fr = {
   roles: {
     EMPLOYEE: "Employé",
     MANAGER: "Responsable",
+    DIRECTOR: "Directeur",
     FINANCE: "Finance",
     ADMIN: "Admin",
   },
