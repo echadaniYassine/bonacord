@@ -11,7 +11,7 @@ import { Icon } from "@/components/icon";
 // streams in when the request data is ready.
 export default function HomePage() {
   return (
-    <Suspense fallback={<main aria-busy="true" className="mx-auto max-w-2xl p-xl" />}>
+    <Suspense fallback={<main aria-busy="true" className="mx-auto max-w-(--container-2xl) p-xl" />}>
       <SignedInHome />
     </Suspense>
   );
@@ -22,7 +22,7 @@ async function SignedInHome() {
   const { t } = await getT();
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-lg p-xl">
+    <main className="mx-auto flex max-w-(--container-2xl) flex-col gap-lg p-xl">
       <h1 className="text-display font-semibold">Bonacord</h1>
       <p>{t("home.signedInAs", { name: user.name, role: t(`roles.${user.role}`) })}</p>
       <p className="text-muted">{t("home.next")}</p>
