@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:18
+    container_name: bonacord-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bonacord
+      POSTGRES_PASSWORD: bonacord
+      POSTGRES_DB: bonacord_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bonacord -d bonacord_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
