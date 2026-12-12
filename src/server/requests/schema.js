@@ -71,3 +71,21 @@ export function fieldErrorsOf(error) {
   }
   return out;
 }
+// What the decision buttons may send. The action is one of a fixed list; who may
+// do it is decided on the server from the session and the request's steps.
+export const decisionInput = z.object({
+  number: z.string().regex(/^DA-\d{4}-\d{4,}$/),
+  action: z.enum(["APPROVE", "RETURN", "REJECT", "CANCEL"]),
+  expectedVersion: z.coerce.number().int().min(1),
+  comment: z.string().trim().max(2000, "too_long"),
+});
+
+export function readDecisionForm(formData) {
+  const text = (name) => String(formData.get(name) ?? "");
+  return {
+    number: text("number"),
+    action: text("action"),
+    expectedVersion: text("expectedVersion"),
+    comment: text("comment"),
+  };
+}

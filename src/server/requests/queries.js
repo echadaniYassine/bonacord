@@ -1,6 +1,6 @@
 import "server-only";
 import { pool } from "@/lib/db";
-import { canApprove, canCreateRequest, canViewBudget } from "@/server/auth/rbac";
+import { canApprove, canCreateRequest, canViewBudget, canViewRequest } from "@/server/auth/rbac";
 import { planChain } from "@/server/workflow/chain";
 import { loadChainContext } from "./service";
 import { visibleRequestsWhere } from "./visibility";
@@ -305,4 +305,63 @@ export async function getEditableRequest(user, number) {
   );
   const { id, ...request } = rows[0];
   return { ...request, items: items.rows.map((i) => ({ ...i, unitPriceMinor: Number(i.unitPriceMinor) })) };
+}
+/**
+ * Everything the request page shows, or null when the user may not see it
+ * (the page then answers 404 either way, so it never reveals that a number exists).
+ */
+export async function getRequestDetail(user, number) {
+  const { rows } = await pool.query(
+    `SELECT r.id, r.number, r.status, r.version, r.round, r.title, r.justification,
+            r.requester_id AS "requesterId", r.department_id AS "departmentId", r.fiscal_year AS "fiscalYear",
+            r.total_minor::bigint AS "totalMinor", r.needed_by AS "neededBy",
+            r.created_at AS "createdAt", r.submitted_at AS "submittedAt",
+            u.name AS "requesterName", d.name AS "departmentName",
+            po.po_number AS "poNumber", po.issued_at AS "poIssuedAt"
+       FROM requests r
+       JOIN users u ON u.id = r.requester_id
+       JOIN departments d ON d.id = r.department_id
+       LEFT JOIN purchase_orders po ON po.request_id = r.id
+      WHERE r.number = $1`,
+    [number],
+  );
+  const row = rows[0];
+  if (!row || !canViewRequest(user, row)) return null;
+
+  const [items, steps, budget] = await Promise.all([
+    pool.query(
+      `SELECT position, description, quantity, unit_price_minor::bigint AS "unitPriceMinor",
+              line_total_minor::bigint AS "lineTotalMinor"
+         FROM request_items WHERE request_id = $1 ORDER BY position`,
+      [row.id],
+    ),
+    pool.query(
+      `SELECT s.round, s.position, s.kind, s.status, s.comment, s.decided_at AS "decidedAt",
+              s.assignee_id AS "assigneeId", a.name AS "assigneeName", db.name AS "decidedByName"
+         FROM approval_steps s
+         LEFT JOIN users a ON a.id = s.assignee_id
+         LEFT JOIN users db ON db.id = s.decided_by
+        WHERE s.request_id = $1
+        ORDER BY s.round, s.position`,
+      [row.id],
+    ),
+    canViewBudget(user, row.departmentId)
+      ? pool.query(
+          `SELECT amount_minor::bigint AS "amountMinor", committed_minor::bigint AS "committedMinor"
+             FROM budgets WHERE department_id = $1 AND fiscal_year = $2`,
+          [row.departmentId, row.fiscalYear],
+        )
+      : null,
+  ]);
+
+  const { id, ...request } = row;
+  const num = (v) => Number(v);
+  const b = budget?.rows[0];
+  return {
+    ...request,
+    totalMinor: num(request.totalMinor),
+    items: items.rows.map((i) => ({ ...i, unitPriceMinor: num(i.unitPriceMinor), lineTotalMinor: num(i.lineTotalMinor) })),
+    steps: steps.rows,
+    budget: b ? { amountMinor: num(b.amountMinor), committedMinor: num(b.committedMinor) } : null,
+  };
 }

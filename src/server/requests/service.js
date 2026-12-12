@@ -7,7 +7,7 @@
 // same code runs from Server Actions (src/server/requests/actions.js) and from
 // the integration tests. The user always comes from the session.
 
-import { canActAsRequester, canCreateRequest } from "../auth/rbac.js";
+import { canActAsRequester, canCreateRequest, canViewRequest } from "../auth/rbac.js";
 import { planChain } from "../workflow/chain.js";
 import { decide } from "../workflow/machine.js";
 
@@ -177,6 +177,74 @@ export async function saveRequest(db, user, input, { now = new Date() } = {}) {
        VALUES ($1, $2, $3, $4, $5, 'PENDING')`,
       [request.id, round, step.position, step.kind, step.assigneeId],
     );
+  }
+  await notify(db, request, result.effects);
+  return { ok: true, number: request.number, status: result.status };
+}
+export const DECISIONS = Object.freeze(["APPROVE", "RETURN", "REJECT", "CANCEL"]);
+const AUDIT_ACTION = { APPROVE: "request.approve", RETURN: "request.return", REJECT: "request.reject", CANCEL: "request.cancel" };
+
+/**
+ * Approve, return, reject (approvers) or cancel (requester) one request.
+ * Same pattern as saveRequest: lock, let decide() rule, apply exactly what it returned.
+ * @param {object} db     client inside a transaction
+ * @param {object} user   signed-in user from the session
+ * @param {{number, action, expectedVersion, comment}} input
+ */
+export async function decideRequest(db, user, { number, action, expectedVersion, comment = "" }) {
+  if (!DECISIONS.includes(action)) return fail("unknown_action");
+  await setAuditContext(db, user.id, AUDIT_ACTION[action]);
+
+  const request = await lockRequest(db, number);
+  // Never reveal requests the user may not see: same answer as "does not exist".
+  if (!request || !canViewRequest(user, request)) return fail("not_found");
+
+  const { rows: steps } = await db.query(
+    `SELECT position, kind, assignee_id AS "assigneeId", status
+       FROM approval_steps WHERE request_id = $1 AND round = $2 ORDER BY position`,
+    [request.id, request.round],
+  );
+
+  // The finance approval reserves money: lock the budget row so two approvals
+  // in the same department cannot both spend the same remaining amount.
+  let budget;
+  if (action === "APPROVE") {
+    const { rows } = await db.query(
+      `SELECT id, amount_minor::bigint AS "amountMinor", committed_minor::bigint AS "committedMinor"
+         FROM budgets WHERE department_id = $1 AND fiscal_year = $2 FOR UPDATE`,
+      [request.departmentId, request.fiscalYear],
+    );
+    if (rows[0]) budget = { id: rows[0].id, amountMinor: Number(rows[0].amountMinor), committedMinor: Number(rows[0].committedMinor) };
+  }
+
+  const result = decide({ request, steps, actor: user, action, expectedVersion, comment, budget });
+  if (!result.ok) return fail(result.error);
+
+  await db.query("UPDATE requests SET status = $2, version = version + 1 WHERE id = $1", [request.id, result.status]);
+  if (result.stepUpdate) {
+    const s = result.stepUpdate;
+    await db.query(
+      `UPDATE approval_steps SET status = $4, decided_by = $5, decided_at = now(), comment = $6
+        WHERE request_id = $1 AND round = $2 AND position = $3`,
+      [request.id, request.round, s.position, s.status, s.decidedBy, s.comment],
+    );
+  }
+  if (result.skipRemaining) {
+    await db.query(
+      "UPDATE approval_steps SET status = 'SKIPPED' WHERE request_id = $1 AND round = $2 AND status = 'PENDING'",
+      [request.id, request.round],
+    );
+  }
+  for (const effect of result.effects) {
+    if (effect.type === "RESERVE_BUDGET") {
+      // budgets_committed_range (CHECK) refuses going over the budget, even if this code had a bug.
+      await db.query("UPDATE budgets SET committed_minor = committed_minor + $2 WHERE id = $1", [budget.id, effect.amountMinor]);
+    } else if (effect.type === "RELEASE_BUDGET") {
+      await db.query(
+        `UPDATE budgets SET committed_minor = committed_minor - $3 WHERE department_id = $1 AND fiscal_year = $2`,
+        [request.departmentId, request.fiscalYear, effect.amountMinor],
+      );
+    }
   }
   await notify(db, request, result.effects);
   return { ok: true, number: request.number, status: result.status };

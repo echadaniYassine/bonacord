@@ -132,7 +132,7 @@ export function RequestForm({ labels, locale, department, initial, context, save
         )}
         {state?.error && (
           <p role="alert" className="flex items-start gap-sm rounded-md bg-danger-soft p-md text-small text-danger">
-            <Icon name="alert" className="mt-px" />
+            <Icon name="alert" className="mt-px size-4" />
             {labels.serverErrors[state.error] ?? labels.serverErrors.invalid}
           </p>
         )}
@@ -380,7 +380,7 @@ export function RequestForm({ labels, locale, department, initial, context, save
 
         {shownErrors.length > 0 && (
           <div ref={problemsRef} tabIndex={-1} role="alert" className="flex items-start gap-sm rounded-md bg-danger-soft p-md text-small text-danger">
-            <Icon name="alert" className="mt-px" />
+            <Icon name="alert" className="mt-px size-4" />
             <p>{plural(labels.problems, shownErrors.length, { list: shownErrors.map(fieldName).join(", ") })}</p>
           </div>
         )}

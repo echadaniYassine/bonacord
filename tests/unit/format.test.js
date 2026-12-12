@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBetween, formatDate, formatMoney, formatPercent, formatRelative } from "@/lib/format";
+import { daysBetween, formatCount, formatDate, formatMoney, formatPercent, formatRelative } from "@/lib/format";
 
 // fr-FR groups digits with a narrow no-break space (U+202F): normalize for readable assertions.
 const plain = (text) => text.replace(/[  ]/g, " ");
@@ -32,5 +32,12 @@ describe("format", () => {
     expect(formatRelative("2026-12-12T10:00:00Z", now, "en")).toBe("2 hours ago");
     expect(formatRelative("2026-12-11T12:00:00Z", now, "en")).toBe("yesterday");
     expect(formatRelative("2026-12-12T11:59:40Z", now, "fr")).toBe("cette minute-ci");
+  });
+});
+describe("formatCount", () => {
+  it("formats whole numbers in each language", () => {
+    expect(formatCount(6, "en")).toBe("6");
+    expect(formatCount(1200, "en")).toBe("1,200");
+    expect(plain(formatCount(1200, "fr"))).toBe("1 200");
   });
 });

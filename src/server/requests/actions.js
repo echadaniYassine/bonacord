@@ -3,13 +3,15 @@
 import { redirect } from "next/navigation";
 import { tx } from "@/lib/db";
 import { requireUser } from "@/server/auth/current-user";
-import { fieldErrorsOf, readRequestForm, requestInput } from "./schema";
-import { commitIfOk, saveRequest } from "./service";
+import { decisionInput, fieldErrorsOf, readDecisionForm, readRequestForm, requestInput } from "./schema";
+import { commitIfOk, decideRequest, saveRequest } from "./service";
 
-// Server Action behind the request form ("Save draft" and "Submit for approval").
-// Runs on the server: the user comes from the session cookie, the input is
-// re-validated with Zod, and the whole save runs in one transaction.
-// Returns an error state for useActionState, or redirects when it worked.
+// Server Actions: they run on the server. The user comes from the session
+// cookie, the input is re-validated with Zod, and each change runs in one
+// transaction. They return an error state for useActionState, or redirect.
+// (redirect() works by throwing, so it is never inside a try/catch.)
+
+// "Save draft" and "Submit for approval" on the request form.
 export async function saveRequestAction(_previous, formData) {
   const user = await requireUser();
 
@@ -21,7 +23,19 @@ export async function saveRequestAction(_previous, formData) {
   const result = await commitIfOk(tx, (db) => saveRequest(db, user, parsed.data));
   if (!result.ok) return { ok: false, error: result.error };
 
-  // redirect() must be called outside try/catch: it works by throwing.
-  if (parsed.data.intent === "submit") redirect(`/requests?submitted=${result.number}`);
+  if (parsed.data.intent === "submit") redirect(`/requests/${result.number}?done=SUBMIT`);
   redirect(`/requests/${result.number}/edit?saved=1`);
+}
+
+// Approve, return, reject (approvers) and cancel (requester) on the request page.
+export async function decideAction(_previous, formData) {
+  const user = await requireUser();
+
+  const parsed = decisionInput.safeParse(readDecisionForm(formData));
+  if (!parsed.success) return { ok: false, error: "invalid" };
+
+  const result = await commitIfOk(tx, (db) => decideRequest(db, user, parsed.data));
+  if (!result.ok) return { ok: false, error: result.error };
+
+  redirect(`/requests/${result.number}?done=${parsed.data.action}`);
 }

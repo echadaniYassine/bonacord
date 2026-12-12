@@ -29,6 +29,11 @@ export function formatDateTime(value, locale) {
   }).format(new Date(value));
 }
 
+// 1200 -> "1,200" (en) or "1 200" (fr): whole numbers such as quantities.
+export function formatCount(value, locale) {
+  return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
+}
+
 // 1.84 -> "1.8" (en) or "1,8" (fr): one decimal, for day counts.
 export function formatDecimal(value, locale) {
   return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(value);
