@@ -5,8 +5,12 @@
 //   npm run db:fresh    -> drop schema, migrate, seed (local only)
 import pg from 'pg';
 import { loadEnv, requireUrl } from '../scripts/env.mjs';
+import { hashPassword } from '../../src/server/auth/password.js';
+import { DEMO_PASSWORD_DEFAULT } from '../../src/server/auth/demo.js';
 
 loadEnv();
+// Every seeded account gets this password (shown on the login page in demo mode).
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || DEMO_PASSWORD_DEFAULT;
 const url = requireUrl(process.argv[2] ?? 'DATABASE_URL');
 
 const MAD = (amount) => Math.round(amount * 100); // 48600.00 -> 4860000
@@ -119,8 +123,8 @@ async function main() {
     const user = {};
     for (const u of USERS) {
       const r = await db.query(
-        'INSERT INTO users (name, email, role, department_id) VALUES ($1, $2, $3, $4) RETURNING id',
-        [u.name, emailOf(u.name), u.role, u.dept ? dept[u.dept].id : null],
+        'INSERT INTO users (name, email, role, department_id, password_hash) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [u.name, emailOf(u.name), u.role, u.dept ? dept[u.dept].id : null, await hashPassword(DEMO_PASSWORD)],
       );
       user[u.key] = { ...u, id: r.rows[0].id };
     }
