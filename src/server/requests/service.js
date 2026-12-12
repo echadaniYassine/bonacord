@@ -249,3 +249,34 @@ export async function decideRequest(db, user, { number, action, expectedVersion,
   await notify(db, request, result.effects);
   return { ok: true, number: request.number, status: result.status };
 }
+/**
+ * Issue the purchase order of a finance-approved request (finance only).
+ * The PO number comes from next_doc_number('BC', year) in the same
+ * transaction, so numbers have no gaps and no duplicates; the UNIQUE
+ * (request_id) constraint makes a second PO for the same request impossible.
+ * @param {object} db     client inside a transaction
+ * @param {object} user   signed-in user from the session
+ * @param {{number, expectedVersion}} input
+ * @returns {{ok: true, number, poNumber} | {ok: false, error}}
+ */
+export async function issuePurchaseOrder(db, user, { number, expectedVersion }, { now = new Date() } = {}) {
+  await setAuditContext(db, user.id, "request.order");
+
+  const request = await lockRequest(db, number);
+  if (!request || !canViewRequest(user, request)) return fail("not_found");
+
+  const result = decide({ request, actor: user, action: "ORDER", expectedVersion });
+  if (!result.ok) return fail(result.error);
+
+  const { rows } = await db.query("SELECT next_doc_number('BC', $1) AS n", [now.getUTCFullYear()]);
+  const poNumber = rows[0].n;
+  await db.query("INSERT INTO purchase_orders (request_id, po_number, issued_by, issued_at) VALUES ($1, $2, $3, $4)", [
+    request.id,
+    poNumber,
+    user.id,
+    now,
+  ]);
+  await db.query("UPDATE requests SET status = $2, version = version + 1 WHERE id = $1", [request.id, result.status]);
+  await notify(db, request, result.effects);
+  return { ok: true, number: request.number, poNumber };
+}

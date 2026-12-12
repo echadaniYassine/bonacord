@@ -317,11 +317,12 @@ export async function getRequestDetail(user, number) {
             r.total_minor::bigint AS "totalMinor", r.needed_by AS "neededBy",
             r.created_at AS "createdAt", r.submitted_at AS "submittedAt",
             u.name AS "requesterName", d.name AS "departmentName",
-            po.po_number AS "poNumber", po.issued_at AS "poIssuedAt"
+            po.po_number AS "poNumber", po.issued_at AS "poIssuedAt", ib.name AS "poIssuedByName"
        FROM requests r
        JOIN users u ON u.id = r.requester_id
        JOIN departments d ON d.id = r.department_id
        LEFT JOIN purchase_orders po ON po.request_id = r.id
+       LEFT JOIN users ib ON ib.id = po.issued_by
       WHERE r.number = $1`,
     [number],
   );

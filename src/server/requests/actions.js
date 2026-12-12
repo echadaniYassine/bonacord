@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { tx } from "@/lib/db";
 import { requireUser } from "@/server/auth/current-user";
-import { decisionInput, fieldErrorsOf, readDecisionForm, readRequestForm, requestInput } from "./schema";
-import { commitIfOk, decideRequest, saveRequest } from "./service";
+import { decisionInput, fieldErrorsOf, orderInput, readDecisionForm, readRequestForm, requestInput } from "./schema";
+import { commitIfOk, decideRequest, issuePurchaseOrder, saveRequest } from "./service";
 
 // Server Actions: they run on the server. The user comes from the session
 // cookie, the input is re-validated with Zod, and each change runs in one
@@ -40,4 +40,19 @@ export async function decideAction(_previous, formData) {
   const { action, from } = parsed.data;
   if (from === "inbox") redirect(`/approvals?done=${action}&number=${result.number}`);
   redirect(`/requests/${result.number}?done=${action}`);
+}
+// "Issue purchase order" (finance) on a finance-approved request.
+export async function orderAction(_previous, formData) {
+  const user = await requireUser();
+
+  const parsed = orderInput.safeParse({
+    number: String(formData.get("number") ?? ""),
+    expectedVersion: String(formData.get("expectedVersion") ?? ""),
+  });
+  if (!parsed.success) return { ok: false, error: "invalid" };
+
+  const result = await commitIfOk(tx, (db) => issuePurchaseOrder(db, user, parsed.data));
+  if (!result.ok) return { ok: false, error: result.error };
+
+  redirect(`/requests/${result.number}?done=ORDER`);
 }

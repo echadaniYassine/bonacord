@@ -2,7 +2,7 @@
 
 import { useActionState, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
-import { decideAction } from "@/server/requests/actions";
+import { decideAction, orderAction } from "@/server/requests/actions";
 
 // Client Components for the buttons on the request page. Each one is a <form>
 // that calls the decideAction Server Action through useActionState (pending
@@ -168,5 +168,25 @@ export function CancelForm({ number, version, labels, errors, reasonRequired = f
         </button>
       </form>
     </details>
+  );
+}
+// "Issue purchase order" (finance, on a finance-approved request).
+export function OrderForm({ number, version, labels, errors }) {
+  const [state, formAction, pending] = useActionState(orderAction, null);
+  return (
+    <form action={formAction} className="flex flex-col gap-md">
+      <input type="hidden" name="number" value={number} />
+      <input type="hidden" name="expectedVersion" value={version} />
+      <p className="text-small text-muted">{labels.help}</p>
+      <ErrorBox code={state?.error} errors={errors} />
+      <button
+        type="submit"
+        disabled={pending}
+        className="flex min-h-11 items-center justify-center gap-sm rounded-md bg-brand px-lg py-sm font-medium text-brand-ink hover:bg-brand/90 disabled:opacity-60"
+      >
+        <Icon name="box" />
+        {pending ? labels.working : labels.issue}
+      </button>
+    </form>
   );
 }

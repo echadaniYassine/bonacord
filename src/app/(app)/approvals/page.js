@@ -8,7 +8,7 @@ import { DICTIONARIES } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { daysBetween, formatDate, formatMoney } from "@/lib/format";
 import { canApprove } from "@/server/auth/rbac";
-import { DECISIONS, INBOX_TABS, TODO_STATUSES, getInbox } from "@/server/requests/inbox";
+import { DECISIONS, TODO_STATUSES, getInbox } from "@/server/requests/inbox";
 import { getShellData } from "@/server/shell";
 import { QuickActions } from "./quick-actions";
 
@@ -54,7 +54,7 @@ async function Approvals({ searchParams }) {
 
         <nav aria-label={labels.tabsLabel} className="-mx-lg overflow-x-auto px-lg lg:mx-0 lg:px-0">
           <ul className="flex min-w-max gap-xl border-b border-line">
-            {INBOX_TABS.map((key) => {
+            {inbox.tabs.map((key) => {
               const current = key === filters.tab;
               return (
                 <li key={key}>
@@ -94,6 +94,8 @@ async function Approvals({ searchParams }) {
             <p className="px-xl py-lg text-muted">{active > 0 ? labels.empty.filtered : labels.empty[filters.tab]}</p>
           ) : filters.tab === "todo" ? (
             <ToDecideList rows={rows} labels={labels} errors={errors} t={t} money={money} now={now} locale={locale} />
+          ) : filters.tab === "to_order" ? (
+            <ToOrderList rows={rows} labels={labels} t={t} money={money} now={now} locale={locale} />
           ) : (
             <DecidedList rows={rows} labels={labels} t={t} money={money} locale={locale} />
           )}
@@ -109,7 +111,8 @@ async function Approvals({ searchParams }) {
 // The filters as a GET form. Closed by default on every screen size, open
 // while filters are applied so you can see what is filtering the list.
 function Filters({ tab, raw, active, departments, labels, statusLabel }) {
-  const statuses = tab === "todo" ? TODO_STATUSES : DECISIONS;
+  const statuses = tab === "todo" ? TODO_STATUSES : tab === "decided" ? DECISIONS : [];
+  const dateLabel = { todo: labels.submittedFrom, to_order: labels.approvedFrom, decided: labels.decidedFrom }[tab];
   const field = "flex min-w-0 flex-col gap-xs";
   const input = "w-full min-w-0 rounded-md border border-line-strong bg-surface px-md py-sm";
   return (
@@ -121,15 +124,17 @@ function Filters({ tab, raw, active, departments, labels, statusLabel }) {
       </summary>
       <form method="get" action="/approvals" className="grid gap-lg border-t border-line p-lg sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.3fr)]">
         {tab !== "todo" && <input type="hidden" name="tab" value={tab} />}
-        <div className={field}>
-          <label htmlFor="f-status" className="text-small font-medium">{tab === "todo" ? labels.status : labels.decision}</label>
-          <select id="f-status" name="status" defaultValue={raw.status ?? ""} className={input}>
-            <option value="">{tab === "todo" ? labels.anyStatus : labels.anyDecision}</option>
-            {statuses.map((s) => (
-              <option key={s} value={s}>{statusLabel(s)}</option>
-            ))}
-          </select>
-        </div>
+        {statuses.length > 0 && (
+          <div className={field}>
+            <label htmlFor="f-status" className="text-small font-medium">{tab === "todo" ? labels.status : labels.decision}</label>
+            <select id="f-status" name="status" defaultValue={raw.status ?? ""} className={input}>
+              <option value="">{tab === "todo" ? labels.anyStatus : labels.anyDecision}</option>
+              {statuses.map((s) => (
+                <option key={s} value={s}>{statusLabel(s)}</option>
+              ))}
+            </select>
+          </div>
+        )}
         {departments.length > 0 && (
           <div className={field}>
             <label htmlFor="f-department" className="text-small font-medium">{labels.department}</label>
@@ -142,9 +147,9 @@ function Filters({ tab, raw, active, departments, labels, statusLabel }) {
           </div>
         )}
         <fieldset className="flex min-w-0 flex-col gap-xs">
-          <legend className="pb-xs text-small font-medium">{tab === "todo" ? labels.submittedFrom : labels.decidedFrom}</legend>
+          <legend className="pb-xs text-small font-medium">{dateLabel}</legend>
           <div className="flex items-center gap-sm">
-            <input type="date" name="from" aria-label={tab === "todo" ? labels.submittedFrom : labels.decidedFrom} defaultValue={raw.from ?? ""} className={input} />
+            <input type="date" name="from" aria-label={dateLabel} defaultValue={raw.from ?? ""} className={input} />
             <span className="text-small text-muted">{labels.to}</span>
             <input type="date" name="to" aria-label={labels.to} defaultValue={raw.to ?? ""} className={input} />
           </div>
@@ -227,6 +232,54 @@ function ToDecideList({ rows, labels, errors, t, money, now, locale }) {
                   <Icon name="chevron" className="size-3.5" />
                 </Link>
               </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+// Finance: approved requests waiting for their purchase order. The order is
+// issued from the request page, where the items and the budget are in view.
+function ToOrderList({ rows, labels, t, money, now, locale }) {
+  const cols = "md:grid-cols-[minmax(0,1fr)_220px_90px_130px_170px]";
+  return (
+    <>
+      <div aria-hidden="true" className={`hidden border-b border-line text-label font-medium uppercase text-muted md:grid ${ROW} ${cols}`}>
+        <span>{labels.columns.request}</span>
+        <span>{labels.columns.approved}</span>
+        <span>{labels.columns.waiting}</span>
+        <span className="text-right">{labels.columns.amount}</span>
+        <span>{labels.columns.actions}</span>
+      </div>
+      <ul>
+        {rows.map((row) => {
+          const days = daysBetween(row.approvedAt, now);
+          return (
+            <li key={row.number} className={`border-t border-line first:border-t-0 ${ROW} ${cols}`}>
+              <div className="flex min-w-0 flex-col gap-xs">
+                <span className="font-mono text-mono text-muted">{row.number}</span>
+                <span className="truncate font-medium">{row.title}</span>
+                <span className="truncate text-small text-muted">{row.requesterName} · {row.departmentName}</span>
+              </div>
+              <span className="col-span-2 text-small text-muted md:col-span-1">
+                {row.approvedByName} · {formatDate(row.approvedAt, locale)}
+              </span>
+              <span className={`row-start-1 col-start-2 justify-self-end text-small md:col-start-auto md:row-start-auto md:justify-self-start ${days >= 3 ? "font-medium text-warning" : "text-muted"}`}>
+                {t.plural("approvals.waiting", days)}
+              </span>
+              <span className="col-span-2 font-mono text-mono font-medium md:col-span-1 md:text-right">
+                {money(row.totalMinor)} <span className="md:hidden">MAD</span>
+              </span>
+              <Link
+                href={`/requests/${row.number}`}
+                aria-label={t("approvals.quick.orderLabel", { number: row.number })}
+                className="col-span-2 flex min-h-11 items-center justify-center gap-xs rounded-md bg-brand px-md py-sm font-medium text-brand-ink hover:bg-brand/90 md:col-span-1 md:min-h-9"
+              >
+                <Icon name="box" />
+                {labels.quick.order}
+              </Link>
             </li>
           );
         })}

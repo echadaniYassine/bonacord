@@ -93,3 +93,8 @@ export function readDecisionForm(formData) {
     from: text("from"),
   };
 }
+// "Issue purchase order" on the request page (finance).
+export const orderInput = z.object({
+  number: z.string().regex(/^DA-\d{4}-\d{4,}$/),
+  expectedVersion: z.coerce.number().int().min(1),
+});

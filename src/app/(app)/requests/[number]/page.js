@@ -12,14 +12,14 @@ import { canActAsRequester } from "@/server/auth/rbac";
 import { getRequestDetail } from "@/server/requests/queries";
 import { getShellData } from "@/server/shell";
 import { canDecideStep, currentStep } from "@/server/workflow/machine";
-import { CancelForm, DecisionForm } from "./decision-form";
+import { CancelForm, DecisionForm, OrderForm } from "./decision-form";
 
 // /requests/DA-2026-0063: one request, with its approval timeline and, for the
 // person whose turn it is, the decision buttons. Server Component: the data is
 // read on the server (only if this user may see the request) and the page is
 // streamed inside a Suspense boundary, because it reads the session cookie.
 
-const DONE = ["SUBMIT", "APPROVE", "RETURN", "REJECT", "CANCEL"];
+const DONE = ["SUBMIT", "APPROVE", "RETURN", "REJECT", "CANCEL", "ORDER"];
 const EDITABLE = ["DRAFT", "RETURNED"];
 const CANCELLABLE = ["DRAFT", "RETURNED", "SUBMITTED", "MANAGER_APPROVED", "FINANCE_APPROVED"];
 const RESERVED = ["FINANCE_APPROVED", "ORDERED"];
@@ -46,6 +46,8 @@ async function RequestDetail({ params, searchParams }) {
   const canDecide = canDecideStep(user, request, step);
   const canCancel = isRequester && CANCELLABLE.includes(request.status);
   const financeCancel = !isRequester && user.role === "FINANCE" && request.status === "FINANCE_APPROVED";
+  // Same rule as decide() for ORDER: finance, not the requester, after the finance approval.
+  const canOrder = financeCancel;
   const tab = query.tab === "history" ? "history" : "details";
   const done = DONE.includes(query.done) ? query.done : null;
   const decided = request.steps.filter((s) => s.decidedAt);
@@ -61,6 +63,33 @@ async function RequestDetail({ params, searchParams }) {
             <Icon name="info" className="mt-px size-4" />
             {labels.decision.rules}
           </p>
+        </Card>
+      )}
+
+      {canOrder && (
+        <Card title={labels.order.title}>
+          <OrderForm number={request.number} version={request.version} labels={labels.order} errors={labels.errors} />
+        </Card>
+      )}
+
+      {request.poNumber && (
+        <Card title={labels.order.title}>
+          <p className="text-small">
+            {t("requestDetail.order.issued", {
+              number: request.poNumber,
+              date: formatDate(request.poIssuedAt, locale),
+              name: request.poIssuedByName,
+            })}
+          </p>
+          <a
+            href={`${base}/po`}
+            target="_blank"
+            rel="noopener"
+            className="flex min-h-11 items-center justify-center gap-sm rounded-md border border-line-strong bg-surface px-lg py-sm font-medium hover:bg-neutral-soft"
+          >
+            <Icon name="box" />
+            {labels.order.download}
+          </a>
         </Card>
       )}
 
