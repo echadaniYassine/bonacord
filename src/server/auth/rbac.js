@@ -15,9 +15,13 @@ const ownsRequest = (user, request) => sameId(user.id, request.requesterId);
 const inDepartment = (user, departmentId) => sameId(user.departmentId, departmentId);
 
 // Seeing a request: the requester, their department's manager, and the
-// org-wide roles (director, finance, admin).
+// org-wide roles (director, finance, admin). A draft is private to its
+// requester until it is submitted.
+// The same rule exists as SQL in src/server/requests/visibility.js
+// (tests/integration/visibility.test.js checks that both agree).
 export function canViewRequest(user, request) {
   if (!isActive(user)) return false;
+  if (request.status === "DRAFT") return ownsRequest(user, request);
   switch (user.role) {
     case "DIRECTOR":
     case "FINANCE":
@@ -35,6 +39,12 @@ export function canViewRequest(user, request) {
 // Buying for a department needs a department: employees and managers.
 export function canCreateRequest(user) {
   return isActive(user) && ["EMPLOYEE", "MANAGER"].includes(user.role) && user.departmentId != null;
+}
+
+// Roles that can be asked to approve: line managers, directors, finance.
+// (Whether they approve a given request is decided by its approval steps.)
+export function canApprove(user) {
+  return isActive(user) && ["MANAGER", "DIRECTOR", "FINANCE"].includes(user.role);
 }
 
 // Only the requester edits, submits or cancels their own request.

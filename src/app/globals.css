@@ -53,7 +53,9 @@
   --text-small--line-height: 18px;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-label--letter-spacing: 0.2px;
+  /* Figma "Mono" / "Mono strong": numbers, amounts, request numbers (with font-mono). */
+  --text-mono: 13px;
+  --text-mono--line-height: 20px;
 
   /* next/font sets these variables on <html> (see layout.js). */
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;

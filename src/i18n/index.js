@@ -21,12 +21,19 @@ export function localeFromAcceptLanguage(header) {
 // t("login.title") or t("home.signedInAs", { name: "Karim" }).
 // A missing key throws, so it can never show up as raw text in the UI.
 export function getTranslator(locale) {
-  const dictionary = DICTIONARIES[isLocale(locale) ? locale : DEFAULT_LOCALE];
-  return function t(key, values) {
+  const lang = isLocale(locale) ? locale : DEFAULT_LOCALE;
+  const dictionary = DICTIONARIES[lang];
+  function t(key, values) {
     const text = key.split(".").reduce((node, part) => node?.[part], dictionary);
     if (typeof text !== "string") throw new Error(`Missing translation: ${key}`);
     return values ? text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`)) : text;
-  };
+  }
+  // t.plural("dashboard.days", 3) reads "dashboard.days.one" or "dashboard.days.other"
+  // using the language's own plural rules (in French, 0 and 1 are singular).
+  const rules = new Intl.PluralRules(lang);
+  t.plural = (key, count, values = {}) =>
+    t(`${key}.${rules.select(count) === "one" ? "one" : "other"}`, { count, ...values });
+  return t;
 }
 
 export { DICTIONARIES };

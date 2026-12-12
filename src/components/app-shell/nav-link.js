@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon } from "@/components/icon";
+
+// Client Component only because it needs the current URL (usePathname) to
+// mark the active entry. Labels arrive already translated from the server.
+function isActive(pathname, href, exact) {
+  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function SidebarLink({ href, icon, label, exact, count, countLabel }) {
+  const active = isActive(usePathname(), href, exact);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex h-10 items-center gap-md rounded-md px-md py-sm ${
+        active ? "bg-brand-soft font-medium text-brand" : "text-ink hover:bg-neutral-soft"
+      }`}
+    >
+      <Icon name={icon} />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {count > 0 && (
+        <span className="rounded-full bg-brand px-1.75 py-px text-label font-medium text-brand-ink">
+          <span aria-hidden="true">{count}</span>
+          <span className="sr-only">{countLabel}</span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+export function TabLink({ href, icon, label, exact }) {
+  const active = isActive(usePathname(), href, exact);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-xs text-small ${
+        active ? "font-medium text-brand" : "text-muted"
+      }`}
+    >
+      <Icon name={icon} className="size-5" />
+      {label}
+    </Link>
+  );
+}
