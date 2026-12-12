@@ -10,6 +10,8 @@ import { canCreateRequest } from "@/server/auth/rbac";
 import { STATUS_GROUPS, listMyRequests } from "@/server/requests/queries";
 import { getShellData } from "@/server/shell";
 
+const EDITABLE = ["DRAFT", "RETURNED"];
+
 // "My requests": the signed-in user's own requests, filtered by a status tab.
 // The tab lives in the URL (?status=in_approval), so it survives a reload and
 // can be shared; the server validates it against a fixed list.
@@ -27,12 +29,20 @@ async function MyRequests({ searchParams }) {
   if (!canCreateRequest(user)) redirect("/");
 
   const group = Object.hasOwn(STATUS_GROUPS, params.status) ? params.status : "all";
+  // Set by the form after a successful submit; only a well-formed number is shown back.
+  const submitted = /^DA-\d{4}-\d{4,}$/.test(params.submitted ?? "") ? params.submitted : null;
   const { rows, groupCounts } = await listMyRequests(user, { group });
 
   return (
     <>
       <TopBar title={t("myRequests.title")} subtitle={t.plural("myRequests.subtitle", groupCounts.all)} />
       <main className="flex flex-col gap-lg px-lg py-lg lg:px-2xl lg:py-xl">
+        {submitted && (
+          <p role="status" className="flex items-center gap-sm rounded-md bg-success-soft p-md text-success">
+            <Icon name="check" />
+            {t("myRequests.submittedBanner", { number: submitted })}
+          </p>
+        )}
         <nav aria-label={t("myRequests.tabsLabel")} className="-mx-lg overflow-x-auto px-lg lg:mx-0 lg:px-0">
           <ul className="flex min-w-max gap-xl border-b border-line">
             {Object.keys(STATUS_GROUPS).map((key) => {
@@ -63,7 +73,8 @@ async function MyRequests({ searchParams }) {
               {rows.map((row) => (
                 <li key={row.number} className="border-t border-line first:border-t-0">
                   <Link
-                    href={`/requests/${row.number}`}
+                    // drafts and returned requests open in the form; the others in the detail page (5c)
+                    href={EDITABLE.includes(row.status) ? `/requests/${row.number}/edit` : `/requests/${row.number}`}
                     className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-lg gap-y-xs px-lg py-md hover:bg-canvas md:grid-cols-[120px_minmax(0,1fr)_150px_170px_110px_16px] md:px-xl"
                   >
                     <span className="font-mono text-mono text-muted">{row.number}</span>

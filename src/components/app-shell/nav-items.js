@@ -5,7 +5,8 @@ import { canCreateRequest } from "@/server/auth/rbac";
 export function navItemsFor(user) {
   const items = [{ href: "/", icon: "home", key: "dashboard", exact: true }];
   if (canCreateRequest(user)) {
-    items.push({ href: "/requests", icon: "list", key: "myRequests" });
+    items.push({ href: "/requests/new", icon: "filePlus", key: "newRequest", exact: true });
+    items.push({ href: "/requests", icon: "list", key: "myRequests", exclude: "/requests/new" });
   }
   return items;
 }

@@ -1,6 +1,8 @@
 import "server-only";
 import { pool } from "@/lib/db";
 import { canApprove, canCreateRequest, canViewBudget } from "@/server/auth/rbac";
+import { planChain } from "@/server/workflow/chain";
+import { loadChainContext } from "./service";
 import { visibleRequestsWhere } from "./visibility";
 
 // Read side of requests: every function takes the signed-in user (from
@@ -239,4 +241,68 @@ export async function getDashboard(user) {
   ]);
   const open = myCounts ? OPEN_STATUSES.reduce((sum, s) => sum + (myCounts[s] ?? 0), 0) : 0;
   return { awaiting, stats, budget, myCounts, myOpen: open, recent, org, activity };
+}
+
+/**
+ * What the request form shows beside the fields, for the signed-in requester:
+ * - what is left in their department's budget this year (the amount only:
+ *   totals stay for managers and above),
+ * - the approval path for any total: every step with the amount from which it
+ *   applies, so the form can show the right people as the total changes.
+ */
+export async function getRequestFormContext(user, fiscalYear = currentFiscalYear()) {
+  if (!canCreateRequest(user)) return null;
+  const [budget, chain, finance] = await Promise.all([
+    pool.query(
+      `SELECT (amount_minor - committed_minor)::bigint AS available
+         FROM budgets WHERE department_id = $1 AND fiscal_year = $2`,
+      [user.departmentId, fiscalYear],
+    ),
+    loadChainContext(pool),
+    pool.query("SELECT name FROM users WHERE role = 'FINANCE' AND active AND id <> $1 ORDER BY name", [user.id]),
+  ]);
+
+  // Plan as if the total were huge: every rule applies. Each step keeps its
+  // threshold; the form hides the ones above the current total.
+  const thresholds = Object.fromEntries(chain.rules.filter((r) => r.active).map((r) => [r.kind, r.minTotalMinor]));
+  const requester = chain.usersById.get(String(user.id));
+  const plan = planChain({ requester, totalMinor: Number.MAX_SAFE_INTEGER, rules: chain.rules, usersById: chain.usersById });
+  const path = plan.ok
+    ? plan.steps.map((step) => ({
+        kind: step.kind,
+        minTotalMinor: thresholds[step.kind] ?? 0,
+        name: step.kind === "FINANCE" ? finance.rows.map((r) => r.name).join(", ") : chain.usersById.get(String(step.assigneeId))?.name,
+      }))
+    : null;
+
+  return {
+    availableMinor: budget.rows[0] ? Number(budget.rows[0].available) : null,
+    path,
+  };
+}
+
+/** A request the user may still edit (their own, DRAFT or RETURNED), with its items; else null. */
+export async function getEditableRequest(user, number) {
+  const { rows } = await pool.query(
+    `SELECT r.id, r.number, r.status, r.version, r.title, r.justification,
+            to_char(r.needed_by, 'YYYY-MM-DD') AS "neededBy",
+            ret.comment AS "returnComment", ru.name AS "returnedBy"
+       FROM requests r
+       LEFT JOIN LATERAL (
+         SELECT s.comment, s.decided_by FROM approval_steps s
+          WHERE s.request_id = r.id AND s.round = r.round AND s.status = 'RETURNED'
+          ORDER BY s.position DESC LIMIT 1
+       ) ret ON r.status = 'RETURNED'
+       LEFT JOIN users ru ON ru.id = ret.decided_by
+      WHERE r.number = $1 AND r.requester_id = $2 AND r.status IN ('DRAFT', 'RETURNED')`,
+    [number, user.id],
+  );
+  if (!rows[0]) return null;
+  const items = await pool.query(
+    `SELECT description, quantity, unit_price_minor::bigint AS "unitPriceMinor"
+       FROM request_items WHERE request_id = $1 ORDER BY position`,
+    [rows[0].id],
+  );
+  const { id, ...request } = rows[0];
+  return { ...request, items: items.rows.map((i) => ({ ...i, unitPriceMinor: Number(i.unitPriceMinor) })) };
 }

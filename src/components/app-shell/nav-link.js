@@ -6,12 +6,15 @@ import { Icon } from "@/components/icon";
 
 // Client Component only because it needs the current URL (usePathname) to
 // mark the active entry. Labels arrive already translated from the server.
-function isActive(pathname, href, exact) {
-  return exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+// exclude: a sub-path that has its own entry ("/requests/new" is not "My requests").
+function isActive(pathname, href, exact, exclude) {
+  if (exact) return pathname === href;
+  if (exclude && pathname.startsWith(exclude)) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SidebarLink({ href, icon, label, exact, count, countLabel }) {
-  const active = isActive(usePathname(), href, exact);
+export function SidebarLink({ href, icon, label, exact, exclude, count, countLabel }) {
+  const active = isActive(usePathname(), href, exact, exclude);
   return (
     <Link
       href={href}
@@ -32,8 +35,8 @@ export function SidebarLink({ href, icon, label, exact, count, countLabel }) {
   );
 }
 
-export function TabLink({ href, icon, label, exact }) {
-  const active = isActive(usePathname(), href, exact);
+export function TabLink({ href, icon, label, exact, exclude }) {
+  const active = isActive(usePathname(), href, exact, exclude);
   return (
     <Link
       href={href}

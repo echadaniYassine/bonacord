@@ -28,6 +28,7 @@ export function NavList({ user, t }) {
               href={item.href}
               icon={item.icon}
               exact={item.exact}
+              exclude={item.exclude}
               label={t(`nav.${item.key}`)}
               count={item.count}
               countLabel={item.count ? t("nav.waitingForYou", { count: item.count }) : undefined}

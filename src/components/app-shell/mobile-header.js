@@ -39,7 +39,14 @@ export async function BottomTabs() {
       className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {items.map((item) => (
-        <TabLink key={item.key} href={item.href} icon={item.icon} exact={item.exact} label={t(`nav.${item.key}`)} />
+        <TabLink
+          key={item.key}
+          href={item.href}
+          icon={item.icon}
+          exact={item.exact}
+          exclude={item.exclude}
+          label={t(`nav.tabs.${item.key}`)}
+        />
       ))}
     </nav>
   );

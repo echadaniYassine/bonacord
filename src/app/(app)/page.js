@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { PageFallback, TopBar } from "@/components/app-shell/top-bar";
 import { getT } from "@/i18n/server";
 import { daysBetween, formatDecimal, formatMoney, formatPercent, formatRelative } from "@/lib/format";
+import { canCreateRequest } from "@/server/auth/rbac";
 import { getDashboard } from "@/server/requests/queries";
 import { getShellData } from "@/server/shell";
 
@@ -31,7 +32,21 @@ async function Dashboard() {
 
   return (
     <>
-      <TopBar title={t("dashboard.title")} subtitle={`${scope} · ${t("common.fiscalYear", { year })}`} />
+      <TopBar
+        title={t("dashboard.title")}
+        subtitle={`${scope} · ${t("common.fiscalYear", { year })}`}
+        actions={
+          canCreateRequest(user) && (
+            <Link
+              href="/requests/new"
+              className="hidden min-h-10 items-center gap-sm rounded-md bg-brand px-lg py-sm font-medium text-brand-ink hover:bg-brand/90 sm:flex"
+            >
+              <Icon name="plus" />
+              {t("nav.newRequest")}
+            </Link>
+          )
+        }
+      />
       <main className="flex flex-col gap-xl px-lg py-lg lg:px-2xl lg:py-xl">
         <section className="grid grid-cols-2 gap-md lg:grid-cols-4 lg:gap-lg">
           {kpisFor(user, data, { t, locale, now, money }).map(({ key, ...kpi }) => (
