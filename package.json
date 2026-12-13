@@ -20,8 +20,9 @@
     "db:seed": "node db/seed/seed.mjs",
     "db:fresh": "node db/scripts/drop-schema.mjs && npm run db:migrate && npm run db:seed",
     "db:fresh:test": "node db/scripts/drop-schema.mjs TEST_DATABASE_URL && npm run db:migrate:test",
+    "db:app-role": "node db/scripts/create-app-role.mjs",
     "db:reset": "docker compose down -v && docker compose up -d",
-    "db:fresh:e2e": "node db/scripts/drop-schema.mjs E2E_DATABASE_URL && node-pg-migrate up -m db/migrations -d E2E_DATABASE_URL && node db/seed/seed.mjs E2E_DATABASE_URL",
+    "db:fresh:e2e": "node db/scripts/drop-schema.mjs E2E_DATABASE_URL && node-pg-migrate up -m db/migrations -d E2E_DATABASE_URL && node db/seed/seed.mjs E2E_DATABASE_URL && node db/scripts/create-app-role.mjs E2E_DATABASE_URL E2E_APP_DATABASE_URL",
     "test:e2e": "playwright test"
   },
   "engines": {

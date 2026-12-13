@@ -36,6 +36,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
-    env: { DATABASE_URL: process.env.E2E_DATABASE_URL ?? "", DEMO_MODE: "1" },
+    // The server connects as the least-privilege app role, like production.
+    env: { DATABASE_URL: process.env.E2E_APP_DATABASE_URL ?? process.env.E2E_DATABASE_URL ?? "", DEMO_MODE: "1" },
   },
 });
