@@ -1,4 +1,4 @@
-import { canApprove, canCreateRequest, canViewReports } from "@/server/auth/rbac";
+import { canApprove, canCreateRequest, canViewAuditLog, canViewReports } from "@/server/auth/rbac";
 
 // Which navigation entries a user sees. Pages that do not exist yet are not
 // listed; each milestone adds its entry here (budgets come later).
@@ -11,5 +11,6 @@ export function navItemsFor(user, { awaiting = 0 } = {}) {
   }
   if (canApprove(user)) items.push({ href: "/approvals", icon: "inbox", key: "approvals", count: awaiting });
   if (canViewReports(user)) items.push({ href: "/reports", icon: "chart", key: "reports" });
+  if (canViewAuditLog(user)) items.push({ href: "/audit", icon: "clock", key: "auditLog" });
   return items;
 }
