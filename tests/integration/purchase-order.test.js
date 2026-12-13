@@ -48,7 +48,7 @@ const state = async (number) =>
 async function approved(org) {
   const r = await run((db) =>
     saveRequest(db, org.employee, {
-      intent: "submit", title: "Chairs", neededBy: null, justification: "Meeting room.",
+      intent: "submit", title: "Chairs", category: "FURNITURE", neededBy: null, justification: "Meeting room.",
       items: [{ description: "Chair", quantity: 4, unitPrice: 150000 }],
     }),
   );
@@ -96,7 +96,7 @@ describe("purchase orders", () => {
 
     const pending = await run((db) =>
       saveRequest(db, org.employee, {
-        intent: "submit", title: "Desk", neededBy: null, justification: "New hire.",
+        intent: "submit", title: "Desk", category: "FURNITURE", neededBy: null, justification: "New hire.",
         items: [{ description: "Desk", quantity: 1, unitPrice: 300000 }],
       }),
     );

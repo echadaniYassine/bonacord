@@ -28,6 +28,7 @@ async function makeOrg() {
 const input = (overrides = {}) => ({
   intent: 'draft',
   title: 'Laptops for the HR team',
+  category: 'HARDWARE',
   neededBy: '2027-01-15',
   justification: 'Two new assistants start in January.',
   items: [

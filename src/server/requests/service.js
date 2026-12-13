@@ -129,10 +129,10 @@ export async function saveRequest(db, user, input, { now = new Date() } = {}) {
     if (!canCreateRequest(user)) return fail("not_allowed");
     const fiscalYear = now.getUTCFullYear();
     const { rows } = await db.query(
-      `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title)
-       VALUES (next_doc_number('DA', $1), $2, $3, $1, $4)
+      `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, category)
+       VALUES (next_doc_number('DA', $1), $2, $3, $1, $4, $5)
        RETURNING id, number, status, version, round`,
-      [fiscalYear, user.id, user.departmentId, input.title],
+      [fiscalYear, user.id, user.departmentId, input.title, input.category],
     );
     request = { ...rows[0], requesterId: user.id, departmentId: user.departmentId, fiscalYear };
   }
@@ -140,11 +140,11 @@ export async function saveRequest(db, user, input, { now = new Date() } = {}) {
   const totalMinor = totalOf(input.items);
   const { rows: saved } = await db.query(
     `UPDATE requests
-        SET title = $2, justification = $3, needed_by = $4, total_minor = $5,
+        SET title = $2, justification = $3, needed_by = $4, total_minor = $5, category = $6,
             version = version + 1
       WHERE id = $1
       RETURNING version`,
-    [request.id, input.title, input.justification, input.neededBy, totalMinor],
+    [request.id, input.title, input.justification, input.neededBy, totalMinor, input.category],
   );
   await replaceItems(db, request.id, input.items);
   request = { ...request, version: saved[0].version, totalMinor, justification: input.justification };

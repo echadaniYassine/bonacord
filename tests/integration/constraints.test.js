@@ -6,8 +6,8 @@ async function makeRequest(c, { status = 'DRAFT' } = {}) {
   const userId = await makeUser(c, { departmentId: deptId });
   const { rows: [n] } = await c.query("SELECT 'DA-2098-' || lpad((floor(random() * 1e6))::text, 6, '0') AS n");
   const { rows } = await c.query(
-    `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, justification, status, submitted_at)
-     VALUES ($1, $2, $3, 2098, $4, 'Because.', $5, CASE WHEN $5 = 'DRAFT' THEN NULL ELSE now() END) RETURNING id`,
+    `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, category, justification, status, submitted_at)
+     VALUES ($1, $2, $3, 2098, $4, 'SUPPLIES', 'Because.', $5, CASE WHEN $5 = 'DRAFT' THEN NULL ELSE now() END) RETURNING id`,
     [n.n, userId, deptId, `Test ${uid()}`, status],
   );
   return { requestId: rows[0].id, deptId, userId };
@@ -31,6 +31,13 @@ describe('database constraints (rules that hold even if the app has a bug)', () 
 
   it('refuses an unknown request status', async () => {
     await expect(tx((c) => makeRequest(c, { status: 'APPROVED_BY_MAGIC' }))).rejects.toThrow(/requests_status_check/);
+  });
+
+  it('refuses a category outside the fixed list', async () => {
+    await expect(tx(async (c) => {
+      const { requestId } = await makeRequest(c, { status: 'DRAFT' });
+      await c.query("UPDATE requests SET category = 'GIFTS' WHERE id = $1", [requestId]);
+    })).rejects.toThrow(/requests_category_check/);
   });
 
   it('requires a comment to reject or return a step', async () => {

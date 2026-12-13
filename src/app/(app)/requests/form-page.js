@@ -40,7 +40,7 @@ export async function RequestFormPage({ number, saved = false }) {
           </p>
         )}
         <RequestForm
-          labels={DICTIONARIES[locale].requestForm}
+          labels={{ ...DICTIONARIES[locale].requestForm, categories: DICTIONARIES[locale].categories }}
           locale={locale}
           department={department}
           initial={initial}

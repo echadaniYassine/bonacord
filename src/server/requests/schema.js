@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseAmount, parseQuantity } from "@/lib/amount";
+import { CATEGORIES } from "@/lib/categories";
 
 // What the request form may send. Everything is re-checked here on the server:
 // the browser's own checks only make the form friendlier.
@@ -26,6 +27,7 @@ export const requestInput = z.object({
   number: z.string().regex(/^DA-\d{4}-\d{4,}$/).optional(), // present when editing
   expectedVersion: z.coerce.number().int().min(1).optional(),
   title: z.string().trim().min(1, "required").max(200, "too_long"),
+  category: z.enum(CATEGORIES, { error: "category" }),
   neededBy: z
     .string()
     .trim()
@@ -56,6 +58,7 @@ export function readRequestForm(formData) {
     number: text("number") || undefined,
     expectedVersion: text("expectedVersion") || undefined,
     title: text("title"),
+    category: text("category"),
     neededBy: text("neededBy"),
     justification: text("justification"),
     items,

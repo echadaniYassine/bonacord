@@ -39,7 +39,7 @@ async function makeOrg() {
 async function submit(org, unitPrice) {
   const r = await run((db) =>
     saveRequest(db, org.employee, {
-      intent: "submit", title: "Monitors", neededBy: null, justification: "Desks.",
+      intent: "submit", title: "Monitors", category: "HARDWARE", neededBy: null, justification: "Desks.",
       items: [{ description: "Monitor", quantity: 1, unitPrice }],
     }),
   );

@@ -71,47 +71,60 @@ const emailOf = (name) =>
 
 // Hand-written requests shown in the designs, one or more per status.
 const FEATURED = [
-  { dept: 'HR', by: 'karim', title: 'Laptops for the HR team', status: 'SUBMITTED', daysAgo: 3,
+  { dept: 'HR', by: 'karim', title: 'Laptops for the HR team', category: 'HARDWARE', status: 'SUBMITTED', daysAgo: 3,
     justification: 'The two HR assistants joining in January need laptops. Current spare stock is empty (checked with IT on Dec 8).',
     items: [['Laptop 14", 16 GB RAM, 512 GB SSD', 2, 21500], ['Laptop bag', 2, 450], ['USB-C docking station', 2, 2350]] },
-  { dept: 'HR', by: 'imane', title: 'Training: workplace first aid', status: 'SUBMITTED', daysAgo: 2,
+  { dept: 'HR', by: 'imane', title: 'Training: workplace first aid', category: 'TRAINING', status: 'SUBMITTED', daysAgo: 2,
     justification: 'Mandatory refresher for 6 floor wardens.', items: [['First aid training, 1 day (per person)', 6, 1300]] },
-  { dept: 'HR', by: 'karim', title: 'Ergonomic keyboards (6)', status: 'SUBMITTED', daysAgo: 1,
+  { dept: 'HR', by: 'karim', title: 'Ergonomic keyboards (6)', category: 'HARDWARE', status: 'SUBMITTED', daysAgo: 1,
     justification: 'Replacement for worn keyboards in the HR open space.', items: [['Ergonomic keyboard', 6, 490]] },
-  { dept: 'HR', by: 'karim', title: 'Office plants for the new floor', status: 'DRAFT', daysAgo: 0,
+  { dept: 'HR', by: 'karim', title: 'Office plants for the new floor', category: 'FURNITURE', status: 'DRAFT', daysAgo: 0,
     justification: '', items: [['Indoor plant with pot', 8, 260]] },
-  { dept: 'OPS', by: 'hassan', title: 'Office chairs (12)', status: 'MANAGER_APPROVED', daysAgo: 4,
+  { dept: 'OPS', by: 'hassan', title: 'Office chairs (12)', category: 'FURNITURE', status: 'MANAGER_APPROVED', daysAgo: 4,
     justification: 'Chairs in meeting rooms B and C are broken.', items: [['Office chair, adjustable', 12, 1830]] },
-  { dept: 'IT', by: 'rachid', title: 'Annual antivirus renewal', status: 'MANAGER_APPROVED', daysAgo: 3,
+  { dept: 'IT', by: 'rachid', title: 'Annual antivirus renewal', category: 'SOFTWARE', status: 'MANAGER_APPROVED', daysAgo: 3,
     justification: 'Current licences expire on Dec 31.', items: [['Antivirus licence, 1 year (per device)', 80, 230]] },
-  { dept: 'MKT', by: 'leila', title: 'Trade show booth materials', status: 'MANAGER_APPROVED', daysAgo: 5,
+  { dept: 'MKT', by: 'leila', title: 'Trade show booth materials', category: 'SERVICES', status: 'MANAGER_APPROVED', daysAgo: 5,
     justification: 'Booth for the regional trade fair in February.', items: [['Roll-up banner', 4, 1550], ['Booth furniture rental', 1, 30000]] },
-  { dept: 'OPS', by: 'hassan', title: 'Forklift maintenance', status: 'FINANCE_APPROVED', daysAgo: 6,
+  { dept: 'OPS', by: 'hassan', title: 'Forklift maintenance', category: 'SERVICES', status: 'FINANCE_APPROVED', daysAgo: 6,
     justification: 'Yearly safety inspection and maintenance.', items: [['Forklift maintenance service', 1, 8900]] },
-  { dept: 'MKT', by: 'leila', title: 'Design software licences', status: 'RETURNED', daysAgo: 7,
+  { dept: 'MKT', by: 'leila', title: 'Design software licences', category: 'SOFTWARE', status: 'RETURNED', daysAgo: 7,
     justification: 'Licences for the two new designers.', items: [['Design software, 1 year', 2, 4700]],
     returnComment: 'Please check whether the team plan is cheaper before resubmitting.' },
-  { dept: 'IT', by: 'rachid', title: 'Meeting room screen', status: 'REJECTED', daysAgo: 9,
+  { dept: 'IT', by: 'rachid', title: 'Meeting room screen', category: 'HARDWARE', status: 'REJECTED', daysAgo: 9,
     justification: 'Bigger screen for room A.', items: [['75" display', 1, 14250]],
     rejectComment: 'Room A is being renovated next quarter; please request again after.' },
-  { dept: 'FIN', by: 'zineb', title: 'Archive boxes', status: 'CANCELLED', daysAgo: 12,
+  { dept: 'FIN', by: 'zineb', title: 'Archive boxes', category: 'SUPPLIES', status: 'CANCELLED', daysAgo: 12,
     justification: 'Year-end archiving.', items: [['Archive box', 100, 18]] },
   // a manager's own request: their line manager is the director
-  { dept: 'HR', by: 'hrManager', title: 'Payroll software module', status: 'SUBMITTED', daysAgo: 2,
+  { dept: 'HR', by: 'hrManager', title: 'Payroll software module', category: 'SOFTWARE', status: 'SUBMITTED', daysAgo: 2,
     justification: 'Leave-tracking module for the payroll software, quote attached by the vendor.',
     items: [['Payroll software module, 1 year', 1, 12400]] },
   // above the director threshold: the manager approved, the director decides next
-  { dept: 'OPS', by: 'hassan', title: 'Warehouse racking upgrade', status: 'SUBMITTED', daysAgo: 5, approvedBefore: 1,
+  { dept: 'OPS', by: 'hassan', title: 'Warehouse racking upgrade', category: 'FURNITURE', status: 'SUBMITTED', daysAgo: 5, approvedBefore: 1,
     justification: 'Current racking fails the 2026 load inspection; two quotes compared.',
     items: [['Heavy-duty racking bay', 6, 9800], ['Installation', 1, 6500]] },
 ];
 
 const TITLES = {
   HR: ['Recruitment fair stand', 'Printer toner (10)', 'Team building venue', 'Onboarding welcome kits', 'Payroll training'],
-  OPS: ['Safety shoes', 'Pallet trucks', 'Cleaning supplies', 'Warehouse shelving', 'Delivery van tyres'],
+  OPS: ['Safety shoes', 'Packing materials', 'Cleaning supplies', 'Warehouse shelving', 'Vehicle servicing'],
   IT: ['Network switches', 'Spare monitors', 'Backup disks', 'Server memory upgrade', 'Laptop batteries'],
   MKT: ['Printed brochures', 'Photo shoot', 'Promotional items', 'Social media tool', 'Event catering'],
-  FIN: ['Accounting book updates', 'Calculators', 'Secure shredder', 'Audit binders', 'Desk lamps'],
+  FIN: ['Accounting software update', 'Calculators', 'Shredding service', 'Audit binders', 'Desk lamps'],
+};
+// Category of each generated title (src/lib/categories.js).
+const CATEGORY_OF = {
+  'Recruitment fair stand': 'SERVICES', 'Printer toner (10)': 'SUPPLIES', 'Team building venue': 'SERVICES',
+  'Onboarding welcome kits': 'SUPPLIES', 'Payroll training': 'TRAINING',
+  'Safety shoes': 'SUPPLIES', 'Packing materials': 'SUPPLIES', 'Cleaning supplies': 'SUPPLIES',
+  'Warehouse shelving': 'FURNITURE', 'Vehicle servicing': 'SERVICES',
+  'Network switches': 'HARDWARE', 'Spare monitors': 'HARDWARE', 'Backup disks': 'HARDWARE',
+  'Server memory upgrade': 'HARDWARE', 'Laptop batteries': 'HARDWARE',
+  'Printed brochures': 'SERVICES', 'Photo shoot': 'SERVICES', 'Promotional items': 'SUPPLIES',
+  'Social media tool': 'SOFTWARE', 'Event catering': 'SERVICES',
+  'Accounting software update': 'SOFTWARE', 'Calculators': 'SUPPLIES', 'Shredding service': 'SERVICES',
+  'Audit binders': 'SUPPLIES', 'Desk lamps': 'FURNITURE',
 };
 
 async function main() {
@@ -175,8 +188,10 @@ async function main() {
         const qty = 1 + Math.floor(rand() * 8);
         const unit = Math.round((300 + rand() * 4200) / 10) * 10;
         const status = rand() < 0.1 ? 'REJECTED' : 'ORDERED';
+        const by = pick(EMPLOYEES_OF[d]);
+        const title = pick(TITLES[d]);
         plans.push({
-          dept: d, by: pick(EMPLOYEES_OF[d]), title: pick(TITLES[d]), status, created,
+          dept: d, by, title, category: CATEGORY_OF[title], status, created,
           justification: 'Routine purchase (demo data).',
           items: [[pick(TITLES[d]), qty, unit]],
           managerDays: 0.2 + rand() * 3, financeDays: 0.2 + rand() * 4,
@@ -238,12 +253,12 @@ async function insertRequest(db, p, { dept, user, year, now, rules, usersById })
 
   const { rows: [num] } = await db.query('SELECT next_doc_number($1, $2) AS n', ['DA', year]);
   const { rows: [req] } = await db.query(
-    `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, justification,
+    `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, category, justification,
                            needed_by, status, total_minor, submitted_at, round, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12) RETURNING id`,
+     VALUES ($1, $2, $3, $4, $5, $13, $6, $7, $8, $9, $10, $11, $12, $12) RETURNING id`,
     [num.n, requester.id, d.id, year, p.title, p.justification,
      new Date(p.created + 30 * DAY).toISOString().slice(0, 10), p.status, total, submittedAt,
-     submitted ? 1 : 0, at(p.created)],
+     submitted ? 1 : 0, at(p.created), p.category],
   );
   let pos = 1;
   for (const [description, quantity, unit] of p.items) {

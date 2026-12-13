@@ -10,6 +10,7 @@ function form(fields) {
 const valid = {
   intent: "submit",
   title: "  Laptops for the HR team ",
+  category: "HARDWARE",
   neededBy: "2027-01-15",
   justification: "Two new assistants.",
   items: [{ description: "Laptop", quantity: "2", unitPrice: "21500" }, { description: "Bag", quantity: "2", unitPrice: "450,00" }],
@@ -30,12 +31,14 @@ describe("request form validation", () => {
     const result = requestInput.safeParse(readRequestForm(form({
       ...valid,
       title: " ",
+      category: "FOOD",
       neededBy: "15/01/2027",
       items: [{ description: "Dock", quantity: "0", unitPrice: "abc" }],
     })));
     expect(result.success).toBe(false);
     expect(fieldErrorsOf(result.error)).toEqual({
       title: "required",
+      category: "category",
       neededBy: "date",
       "items.0.quantity": "quantity",
       "items.0.unitPrice": "amount",

@@ -284,7 +284,7 @@ export async function getRequestFormContext(user, fiscalYear = currentFiscalYear
 /** A request the user may still edit (their own, DRAFT or RETURNED), with its items; else null. */
 export async function getEditableRequest(user, number) {
   const { rows } = await pool.query(
-    `SELECT r.id, r.number, r.status, r.version, r.title, r.justification,
+    `SELECT r.id, r.number, r.status, r.version, r.title, r.justification, r.category,
             to_char(r.needed_by, 'YYYY-MM-DD') AS "neededBy",
             ret.comment AS "returnComment", ru.name AS "returnedBy"
        FROM requests r
@@ -312,7 +312,7 @@ export async function getEditableRequest(user, number) {
  */
 export async function getRequestDetail(user, number) {
   const { rows } = await pool.query(
-    `SELECT r.id, r.number, r.status, r.version, r.round, r.title, r.justification,
+    `SELECT r.id, r.number, r.status, r.version, r.round, r.title, r.justification, r.category,
             r.requester_id AS "requesterId", r.department_id AS "departmentId", r.fiscal_year AS "fiscalYear",
             r.total_minor::bigint AS "totalMinor", r.needed_by AS "neededBy",
             r.created_at AS "createdAt", r.submitted_at AS "submittedAt",

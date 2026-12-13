@@ -163,12 +163,18 @@ async function RequestDetail({ params, searchParams }) {
               <StatusBadge status={request.status} label={t(`status.${request.status}`)} />
             </div>
             <h2 className="text-heading font-semibold">{request.title}</h2>
-            {request.neededBy && (
-              <p className="flex items-center gap-xs text-small text-muted">
-                <Icon name="calendar" className="size-3.5" />
-                {t("requestDetail.neededBy", { date: formatDate(request.neededBy, locale) })}
-              </p>
-            )}
+            <p className="flex flex-wrap items-center gap-x-md gap-y-xs text-small text-muted">
+              <span className="flex items-center gap-xs">
+                <Icon name="box" className="size-3.5" />
+                {t(`categories.${request.category}`)}
+              </span>
+              {request.neededBy && (
+                <span className="flex items-center gap-xs">
+                  <Icon name="calendar" className="size-3.5" />
+                  {t("requestDetail.neededBy", { date: formatDate(request.neededBy, locale) })}
+                </span>
+              )}
+            </p>
           </div>
           <div className="flex flex-col sm:items-end">
             <p className="text-small text-muted">{labels.total}</p>

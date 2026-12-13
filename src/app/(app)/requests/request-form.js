@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { BudgetBar } from "@/components/budget-bar";
 import { Icon } from "@/components/icon";
 import { minorToInput, parseAmount, parseQuantity } from "@/lib/amount";
+import { CATEGORIES } from "@/lib/categories";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { saveRequestAction } from "@/server/requests/actions";
 
@@ -21,6 +22,7 @@ function validate(form, { submitting }) {
   const errors = {};
   if (!form.title.trim()) errors.title = "required";
   else if (form.title.trim().length > 200) errors.title = "too_long";
+  if (!CATEGORIES.includes(form.category)) errors.category = "category";
   if (form.justification.trim().length > 4000) errors.justification = "too_long";
   else if (submitting && !form.justification.trim()) errors.justification = "justification_required";
   if (form.items.length === 0) errors.items = "no_items";
@@ -43,6 +45,7 @@ export function RequestForm({ labels, locale, department, initial, context, save
   const [state, formAction, pending] = useActionState(saveRequestAction, null);
   const [form, setForm] = useState(() => ({
     title: initial?.title ?? "",
+    category: initial?.category ?? "",
     neededBy: initial?.neededBy ?? "",
     justification: initial?.justification ?? "",
     items: initial?.items?.length
@@ -159,6 +162,27 @@ export function RequestForm({ labels, locale, department, initial, context, save
           </div>
 
           <div className="grid gap-lg sm:grid-cols-2">
+            <div className="flex flex-col gap-xs">
+              <label htmlFor={`${id}-category`} className="font-medium">{labels.category}</label>
+              <select
+                id={`${id}-category`}
+                name="category"
+                value={form.category}
+                onChange={set("category")}
+                onBlur={touch("category")}
+                required
+                aria-invalid={errorFor("category") ? true : undefined}
+                aria-describedby={describedBy("category", `${id}-category-help`)}
+                className={inputClass("category")}
+              >
+                <option value="" disabled>{labels.categoryPlaceholder}</option>
+                {CATEGORIES.map((code) => (
+                  <option key={code} value={code}>{labels.categories[code]}</option>
+                ))}
+              </select>
+              {fieldError("category")}
+              <p id={`${id}-category-help`} className="text-small text-muted">{labels.categoryHelp}</p>
+            </div>
             <div className="flex flex-col gap-xs">
               <label htmlFor={`${id}-needed`} className="font-medium">{labels.neededBy}</label>
               <input

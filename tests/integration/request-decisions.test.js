@@ -34,7 +34,7 @@ async function makeOrg({ budgetMinor = 10000000 } = {}) {
 const run = (fn) => commitIfOk(tx, fn);
 async function submitted(org, unitPrice = 4300000) {
   const r = await run((db) => saveRequest(db, org.employee, {
-    intent: 'submit', title: 'Laptops', neededBy: null, justification: 'New hires.',
+    intent: 'submit', title: 'Laptops', category: 'HARDWARE', neededBy: null, justification: 'New hires.',
     items: [{ description: 'Laptop', quantity: 1, unitPrice }],
   }));
   expect(r.ok).toBe(true);

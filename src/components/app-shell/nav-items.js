@@ -1,7 +1,7 @@
-import { canApprove, canCreateRequest } from "@/server/auth/rbac";
+import { canApprove, canCreateRequest, canViewReports } from "@/server/auth/rbac";
 
 // Which navigation entries a user sees. Pages that do not exist yet are not
-// listed; each milestone adds its entry here (budgets and reports come later).
+// listed; each milestone adds its entry here (budgets come later).
 // awaiting: requests waiting for this user's decision, shown as a count.
 export function navItemsFor(user, { awaiting = 0 } = {}) {
   const items = [{ href: "/", icon: "home", key: "dashboard", exact: true }];
@@ -10,5 +10,6 @@ export function navItemsFor(user, { awaiting = 0 } = {}) {
     items.push({ href: "/requests", icon: "list", key: "myRequests", exclude: "/requests/new" });
   }
   if (canApprove(user)) items.push({ href: "/approvals", icon: "inbox", key: "approvals", count: awaiting });
+  if (canViewReports(user)) items.push({ href: "/reports", icon: "chart", key: "reports" });
   return items;
 }

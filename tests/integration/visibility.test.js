@@ -33,8 +33,8 @@ describe('request visibility: SQL filter = rbac rule', () => {
       for (const who of ['employee', 'colleague', 'itEmployee', 'manager']) {
         for (const status of ['DRAFT', 'SUBMITTED']) {
           const { rows } = await db.query(
-            `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, justification, status, submitted_at)
-             VALUES (next_doc_number('DA', 2097), $1, $2, 2097, $3, 'Because', $4,
+            `INSERT INTO requests (number, requester_id, department_id, fiscal_year, title, category, justification, status, submitted_at)
+             VALUES (next_doc_number('DA', 2097), $1, $2, 2097, $3, 'SUPPLIES', 'Because', $4,
                      CASE WHEN $4 = 'DRAFT' THEN NULL ELSE now() END)
              RETURNING id`,
             [byKey[who].id, byKey[who].departmentId, `Visibility ${uid()}`, status],
