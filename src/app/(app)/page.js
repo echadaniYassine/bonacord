@@ -293,13 +293,19 @@ function RecentRequests({ rows, mine, t, money }) {
         <ul>
           {rows.map((row) => (
             <li key={row.number} className="flex flex-wrap items-center gap-x-md gap-y-xs border-t border-line px-xl py-md">
-              <span className="w-28 font-mono text-mono text-muted">{row.number}</span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{row.title}</span>
+              {/* Phones: number and status, then the full title, then the amount. */}
+              <span className="order-1 w-28 font-mono text-mono text-muted sm:order-none">{row.number}</span>
+              <span className="order-2 ml-auto sm:order-last sm:ml-0">
+                <StatusBadge status={row.status} label={t(`status.${row.status}`)} />
+              </span>
+              <span className="order-3 flex min-w-0 basis-full flex-col sm:order-none sm:basis-0 sm:flex-1">
+                <Link
+                  href={mine && ["DRAFT", "RETURNED"].includes(row.status) ? `/requests/${row.number}/edit` : `/requests/${row.number}`}
+                  className="truncate hover:underline"
+                >{row.title}</Link>
                 {!mine && <span className="truncate text-small text-muted">{row.requesterName}</span>}
               </span>
-              <span className="font-mono text-mono">{money(row.totalMinor)}</span>
-              <StatusBadge status={row.status} label={t(`status.${row.status}`)} />
+              <span className="order-4 font-mono text-mono sm:order-none">{money(row.totalMinor)}</span>
             </li>
           ))}
         </ul>

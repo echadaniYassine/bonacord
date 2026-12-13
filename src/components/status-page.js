@@ -5,8 +5,8 @@ import { Icon } from "@/components/icon";
 // an icon, a heading, one sentence and the way back. Works on the server and in the browser.
 export function StatusPage({ icon, title, text, children }) {
   return (
-    <main className="flex flex-1 items-center justify-center px-lg py-3xl">
-      <div className="flex max-w-md flex-col items-center gap-md text-center">
+    <main className="flex w-full flex-1 items-center justify-center px-lg py-3xl">
+      <div className="flex w-full max-w-110 flex-col items-center gap-md text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
           <Icon name={icon} className="size-6" />
         </span>
