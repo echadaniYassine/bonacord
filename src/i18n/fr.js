@@ -44,7 +44,7 @@ const fr = {
     title: "Connexion",
     subtitle: "Utilisez un compte de démo ci-dessous, ou votre e-mail et mot de passe de démo.",
     notice:
-      "Ceci est une démo. Les comptes et les données sont fictifs et réinitialisés régulièrement. N’entrez pas de données personnelles réelles.",
+      "Ceci est une démo. Les comptes et les données sont fictifs et réinitialisés chaque nuit. N’entrez pas de données personnelles réelles.",
     demoAccounts: "Comptes de démo en un clic",
     demoSuffix: "(démo)",
     or: "ou connectez-vous par e-mail",

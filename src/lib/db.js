@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
 
 // One Pool per server process. In dev, hot reload re-runs modules,
@@ -7,7 +8,11 @@ const globalForDb = globalThis;
 
 export const pool =
   globalForDb.__bonacordPool ??
-  new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+  new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 5000 });
+
+// On Vercel, closes idle connections before the function is suspended (does
+// nothing elsewhere). Short idle timeout, as Vercel recommends for Fluid compute.
+attachDatabasePool(pool);
 
 if (process.env.NODE_ENV !== "production") globalForDb.__bonacordPool = pool;
 

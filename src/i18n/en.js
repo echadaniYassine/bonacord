@@ -42,7 +42,7 @@ const en = {
     title: "Sign in",
     subtitle: "Use a demo account below, or your demo email and password.",
     notice:
-      "This is a demo. Accounts and data are fictional and are reset regularly. Do not enter real personal data.",
+      "This is a demo. Accounts and data are fictional and are reset every night. Do not enter real personal data.",
     demoAccounts: "One-click demo accounts",
     demoSuffix: "(demo)",
     or: "or sign in with email",

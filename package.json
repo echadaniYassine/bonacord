@@ -22,6 +22,7 @@
     "db:fresh:test": "node db/scripts/drop-schema.mjs TEST_DATABASE_URL && npm run db:migrate:test",
     "db:app-role": "node db/scripts/create-app-role.mjs",
     "db:perf": "node db/perf/load.mjs",
+    "db:reset:demo": "node db/scripts/drop-schema.mjs && node-pg-migrate up -m db/migrations && node db/seed/seed.mjs && node db/scripts/create-app-role.mjs",
     "db:reset": "docker compose down -v && docker compose up -d",
     "db:fresh:e2e": "node db/scripts/drop-schema.mjs E2E_DATABASE_URL && node-pg-migrate up -m db/migrations -d E2E_DATABASE_URL && node db/seed/seed.mjs E2E_DATABASE_URL && node db/scripts/create-app-role.mjs E2E_DATABASE_URL E2E_APP_DATABASE_URL",
     "test:e2e": "playwright test"
@@ -33,6 +34,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@react-pdf/renderer": "^4.9.2",
+    "@vercel/functions": "^4.0.0",
     "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
