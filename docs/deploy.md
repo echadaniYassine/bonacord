@@ -7,7 +7,7 @@ connection strings and four settings. Nothing secret goes in the repository.
 | --- | --- | --- |
 | GitHub secret | `DEMO_OWNER_DATABASE_URL` | Neon **owner** role, **direct** host (migrations, seed, reset) |
 | GitHub secret | `DEMO_APP_DATABASE_URL` | the **app** role, **direct** host (the reset re-grants it) |
-| Vercel env | `DATABASE_URL` | the **app** role, **pooled** host (`-pooler` in the hostname) |
+| Vercel env | `APP_DATABASE_URL` | the **app** role, **pooled** host (`-pooler` in the hostname). The app prefers it over `DATABASE_URL`, which the Neon integration sets to the owner role |
 | Vercel env | `DEMO_MODE` | `1` (shows the one-click demo accounts) |
 
 ## 1. Neon
@@ -39,8 +39,10 @@ connection strings and four settings. Nothing secret goes in the repository.
 
 1. Import the GitHub repository in Vercel. It detects Next.js. The Node.js
    version comes from `engines.node` in `package.json` (26.x).
-2. Add the environment variables `DATABASE_URL` (app role, pooled host) and
-   `DEMO_MODE=1` for Production. Do not add the owner URL to Vercel.
+2. Add the environment variables `APP_DATABASE_URL` (app role, pooled host)
+   and `DEMO_MODE=1` for Production. If you connected Neon through the Vercel
+   integration, leave its `DATABASE_URL` alone: the app uses `APP_DATABASE_URL`
+   when it is set.
 3. Deploy. Open the site, sign in with a demo account, and check that a request
    can be submitted and approved.
 

@@ -37,6 +37,10 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     // The server connects as the least-privilege app role, like production.
-    env: { DATABASE_URL: process.env.E2E_APP_DATABASE_URL ?? process.env.E2E_DATABASE_URL ?? "", DEMO_MODE: "1" },
+    env: {
+      DATABASE_URL: process.env.E2E_APP_DATABASE_URL ?? process.env.E2E_DATABASE_URL ?? "",
+      APP_DATABASE_URL: process.env.E2E_APP_DATABASE_URL ?? process.env.E2E_DATABASE_URL ?? "",
+      DEMO_MODE: "1",
+    },
   },
 });

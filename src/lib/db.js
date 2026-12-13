@@ -6,9 +6,13 @@ import pg from "pg";
 // so the pool is cached on globalThis to avoid leaking connections.
 const globalForDb = globalThis;
 
+// APP_DATABASE_URL (the least-privilege role) wins when it is set. On Vercel the
+// Neon integration owns DATABASE_URL (the owner role), so the app role goes there.
+const connectionString = process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+
 export const pool =
   globalForDb.__bonacordPool ??
-  new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10, idleTimeoutMillis: 5000 });
+  new pg.Pool({ connectionString, max: 10, idleTimeoutMillis: 5000 });
 
 // On Vercel, closes idle connections before the function is suspended (does
 // nothing elsewhere). Short idle timeout, as Vercel recommends for Fluid compute.
