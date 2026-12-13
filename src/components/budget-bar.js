@@ -6,8 +6,9 @@ export function BudgetBar({ amountMinor, committedMinor, extraMinor = 0, height 
   const extra = Math.min(100 - committed, pct(extraMinor));
   return (
     <div
-      role="img"
+      role={label ? "img" : undefined}
       aria-label={label}
+      aria-hidden={label ? undefined : true}
       className={`flex w-full overflow-hidden rounded-full bg-neutral-soft ${height}`}
     >
       <div className="bg-brand" style={{ width: `${committed}%` }} />

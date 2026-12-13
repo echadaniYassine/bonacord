@@ -111,7 +111,10 @@ function Report({ id, title, description, csvHref, csvLabel, children, table, ta
             <Icon name="chevron" className="size-3.5 group-open:rotate-90" />
             {tableLabel}
           </summary>
-          <div className="mt-sm overflow-x-auto">{table}</div>
+          {/* focusable, so keyboard users can scroll a wide table */}
+          <div tabIndex={0} role="region" aria-label={`${title} · ${tableLabel}`} className="mt-sm overflow-x-auto">
+            {table}
+          </div>
         </details>
       )}
     </section>
@@ -230,7 +233,7 @@ function ApprovalTimes({ data, ctx }) {
         </div>
       </div>
       <p className="text-small text-muted">{ctx.t.plural("reports.times.basedOn", total.n)}</p>
-      <div className="overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label={labels.times.tableCaption} className="overflow-x-auto">
         <table className="w-full border-collapse">
           <caption className="sr-only">{labels.times.tableCaption}</caption>
           <thead>

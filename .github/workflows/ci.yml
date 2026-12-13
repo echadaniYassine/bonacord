@@ -24,6 +24,7 @@ jobs:
     env:
       DATABASE_URL: postgres://bonacord:bonacord@localhost:5432/bonacord_test
       TEST_DATABASE_URL: postgres://bonacord:bonacord@localhost:5432/bonacord_test
+      E2E_DATABASE_URL: postgres://bonacord:bonacord@localhost:5432/bonacord_e2e
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,3 +36,15 @@ jobs:
       - run: npm run db:migrate:test
       - run: npm test
       - run: npm run build
+      # End-to-end: accessibility (axe) and keyboard checks on the production build,
+      # against a database of their own seeded with the demo data.
+      - run: PGPASSWORD=bonacord psql -h localhost -U bonacord -d postgres -c "CREATE DATABASE bonacord_e2e"
+      - run: npm run db:fresh:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

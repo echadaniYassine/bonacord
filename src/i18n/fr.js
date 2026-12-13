@@ -5,6 +5,14 @@ const fr = {
     description:
       "Démo portfolio : soumettre, valider et suivre des demandes d’achat. Organisation fictive, données fictives.",
   },
+  errors: {
+    notFoundTitle: "Page introuvable",
+    notFoundText: "Cette page n’existe pas, ou vous n’y avez pas accès.",
+    errorTitle: "Une erreur est survenue",
+    errorText: "La page n’a pas pu s’afficher. Réessayez ; si cela continue, le problème vient de chez nous.",
+    tryAgain: "Réessayer",
+    backHome: "Retour au tableau de bord",
+  },
   language: {
     label: "Langue",
     en: "English",
@@ -39,7 +47,6 @@ const fr = {
       "Ceci est une démo. Les comptes et les données sont fictifs et réinitialisés régulièrement. N’entrez pas de données personnelles réelles.",
     demoAccounts: "Comptes de démo en un clic",
     demoSuffix: "(démo)",
-    signInAs: "Se connecter en tant que {name}, {role}",
     or: "ou connectez-vous par e-mail",
     email: "E-mail",
     password: "Mot de passe",
@@ -53,6 +60,7 @@ const fr = {
     },
   },
   nav: {
+    skip: "Aller au contenu",
     label: "Navigation principale",
     dashboard: "Tableau de bord",
     newRequest: "Nouvelle demande",
@@ -432,7 +440,7 @@ const fr = {
       rejectLabel: "Refuser {number}",
       openLabel: "Ouvrir {number}",
       order: "Émettre le BC",
-      orderLabel: "Émettre le bon de commande de {number}",
+      orderLabel: "Émettre le BC de {number}",
       rejectReason: "Motif du refus",
       confirmReject: "Refuser la demande",
       back: "Retour",

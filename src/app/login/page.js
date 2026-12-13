@@ -106,7 +106,6 @@ async function Login() {
                           <input type="hidden" name="role" value={account.role} />
                           <button
                             type="submit"
-                            aria-label={t("login.signInAs", { name: account.name, role })}
                             className="flex min-h-13 w-full items-center gap-md rounded-md border border-line bg-surface px-md py-sm text-left hover:border-line-strong"
                           >
                             <Avatar name={account.name} />
