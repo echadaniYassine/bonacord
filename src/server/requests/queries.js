@@ -202,22 +202,27 @@ export async function organizationCounts(user) {
 export async function recentActivity(user, { limit = 5 } = {}) {
   const where = visibleRequestsWhere(user, { offset: 1 });
   const { rows } = await pool.query(
+    // Each branch keeps only its own latest rows (read from a decided_at /
+    // submitted_at / issued_at index) before the three are merged.
     `SELECT * FROM (
-       SELECT 'SUBMITTED' AS event, r.submitted_at AS at, u.name AS actor, r.number, r.title
-         FROM requests r JOIN users u ON u.id = r.requester_id
-        WHERE r.submitted_at IS NOT NULL AND ${where.sql}
+       (SELECT 'SUBMITTED' AS event, r.submitted_at AS at, u.name AS actor, r.number, r.title
+          FROM requests r JOIN users u ON u.id = r.requester_id
+         WHERE r.submitted_at IS NOT NULL AND ${where.sql}
+         ORDER BY r.submitted_at DESC LIMIT $1)
        UNION ALL
-       SELECT s.status, s.decided_at, du.name, r.number, r.title
-         FROM approval_steps s
-         JOIN requests r ON r.id = s.request_id
-         JOIN users du ON du.id = s.decided_by
-        WHERE s.decided_at IS NOT NULL AND ${where.sql}
+       (SELECT s.status, s.decided_at, du.name, r.number, r.title
+          FROM approval_steps s
+          JOIN requests r ON r.id = s.request_id
+          JOIN users du ON du.id = s.decided_by
+         WHERE s.decided_at IS NOT NULL AND ${where.sql}
+         ORDER BY s.decided_at DESC LIMIT $1)
        UNION ALL
-       SELECT 'ORDERED', po.issued_at, iu.name, r.number, r.title
-         FROM purchase_orders po
-         JOIN requests r ON r.id = po.request_id
-         JOIN users iu ON iu.id = po.issued_by
-        WHERE ${where.sql}
+       (SELECT 'ORDERED', po.issued_at, iu.name, r.number, r.title
+          FROM purchase_orders po
+          JOIN requests r ON r.id = po.request_id
+          JOIN users iu ON iu.id = po.issued_by
+         WHERE ${where.sql}
+         ORDER BY po.issued_at DESC LIMIT $1)
      ) events
      ORDER BY at DESC
      LIMIT $1`,

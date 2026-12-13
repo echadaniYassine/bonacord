@@ -106,21 +106,22 @@ export async function listToDecide(user, filters = {}) {
 export async function listToOrder(user, filters = {}) {
   if (user?.role !== "FINANCE" || !user.active) return [];
   const params = [user.id];
-  const where = [
-    "r.status = 'FINANCE_APPROVED'",
-    "r.requester_id <> $1",
-    ...filterSql(filters, params, "f.decided_at"),
-  ];
+  const where = filterSql(filters, params, "f.decided_at");
+  // Start from the few requests in FINANCE_APPROVED (status index), not from
+  // every finance approval ever made: MATERIALIZED keeps the planner on that path.
   const { rows } = await pool.query(
-    `SELECT r.number, r.title, r.status, r.version, r.total_minor::bigint AS "totalMinor",
+    `WITH ready AS MATERIALIZED (
+       SELECT * FROM requests WHERE status = 'FINANCE_APPROVED' AND requester_id <> $1
+     )
+     SELECT r.number, r.title, r.status, r.version, r.total_minor::bigint AS "totalMinor",
             f.decided_at AS "approvedAt", fu.name AS "approvedByName",
             u.name AS "requesterName", d.name AS "departmentName"
-       FROM requests r
+       FROM ready r
        JOIN approval_steps f ON f.request_id = r.id AND f.round = r.round AND f.kind = 'FINANCE' AND f.status = 'APPROVED'
        LEFT JOIN users fu ON fu.id = f.decided_by
        JOIN users u ON u.id = r.requester_id
        JOIN departments d ON d.id = r.department_id
-      WHERE ${where.join(" AND ")}
+      WHERE ${where.length ? where.join(" AND ") : "true"}
       ORDER BY f.decided_at, r.id
       LIMIT ${LIMIT}`,
     params,
